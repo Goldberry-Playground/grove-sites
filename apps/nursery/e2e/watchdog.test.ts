@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isLivechatAbortNoise, isWebKitRscPrefetchNoise } from "./watchdog";
+import { isLivechatAbortNoise, isQuoteFor, isWebKitRscPrefetchNoise } from "./watchdog";
 import { collectFailures } from "./qa-helpers";
 
 /**
@@ -125,5 +125,24 @@ describe("collectFailures", () => {
     fake.consoleError(RSC_CONSOLE_ERROR);
     fake.pageError(RSC_PAGE_ERROR);
     expect(failures).toEqual([`console.error: ${RSC_CONSOLE_ERROR}`, `pageerror: ${RSC_PAGE_ERROR}`]);
+  });
+});
+
+describe("isQuoteFor", () => {
+  const QUOTE = `https://${HOST}/api/cart/quote`;
+
+  it("matches the quote for the chosen fulfillment only", () => {
+    expect(isQuoteFor(QUOTE, "POST", { fulfillment: "pickup" }, "pickup")).toBe(true);
+    expect(isQuoteFor(QUOTE, "POST", { fulfillment: "ship", zip: "26651" }, "ship")).toBe(true);
+    // The stale ship quote still landing after the pickup click (GOL-4128).
+    expect(isQuoteFor(QUOTE, "POST", { fulfillment: "ship" }, "pickup")).toBe(false);
+  });
+
+  it("ignores other routes, methods and bodiless requests", () => {
+    expect(isQuoteFor(`https://${HOST}/api/checkout/promo`, "POST", { fulfillment: "pickup" }, "pickup")).toBe(
+      false,
+    );
+    expect(isQuoteFor(QUOTE, "GET", null, "pickup")).toBe(false);
+    expect(isQuoteFor(QUOTE, "POST", null, "pickup")).toBe(false);
   });
 });
