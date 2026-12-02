@@ -97,6 +97,11 @@ jobs:
         name: Compute per-PR image tag
         run: echo "value=pr-${PR_NUMBER}-${PR_SHA::8}" >> "$GITHUB_OUTPUT"
 
+      # Daily cache-bust for the runner stage's `apk upgrade` layer (GOL-4131).
+      - id: apk_epoch
+        name: Compute apk upgrade epoch
+        run: echo "value=$(date -u +%F)" >> "$GITHUB_OUTPUT"
+
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v4
 
@@ -116,6 +121,8 @@ jobs:
           tags: ghcr.io/goldberry-playground/grove-${{ matrix.app }}:${{ steps.tag.outputs.value }}
           cache-from: type=gha,scope=preview-${{ matrix.app }}
           cache-to: type=gha,scope=preview-${{ matrix.app }},mode=max
+          build-args: |
+            APK_UPGRADE_EPOCH=${{ steps.apk_epoch.outputs.value }}
 
       # Only the `hub` matrix leg reads the snapshot heartbeat (avoids a 4x
       # duplicate Spaces read). Load just the Spaces creds it needs from

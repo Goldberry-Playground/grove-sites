@@ -129,7 +129,11 @@ RUN rm -rf /usr/local/lib/node_modules/npm \
 # Pull current Alpine security patches on top of node:22-alpine, so HIGH CVEs
 # fixed upstream (e.g. CVE-2026-45447 in libcrypto3/libssl3) stop blocking the
 # Trivy gate in .github/workflows/docker.yml.
-RUN apk upgrade --no-cache
+# APK_UPGRADE_EPOCH (CI passes the UTC date) busts the GHA layer cache for
+# this step at least daily; without it the cached layer keeps serving the
+# packages from whenever it was first built and Trivy goes red (GOL-4131).
+ARG APK_UPGRADE_EPOCH=unset
+RUN echo "apk upgrade epoch: ${APK_UPGRADE_EPOCH}" && apk upgrade --no-cache
 
 ENV NODE_ENV=production
 ENV NEXT_TELEMETRY_DISABLED=1
