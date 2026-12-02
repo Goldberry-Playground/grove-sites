@@ -164,6 +164,43 @@ export function lastQuoteRefusal(calls: readonly ApiCall[]): string | null {
   return quotes[quotes.length - 1]?.error ?? null;
 }
 
+/** Whether a request is the checkout's `/api/cart/quote` for `fulfillment`.
+ *  The quote is debounced and the previous one may still land after a toggle,
+ *  so matching the URL alone can settle on the stale quote (GOL-4128). */
+export function isQuoteFor(
+  url: string,
+  method: string,
+  body: unknown,
+  fulfillment: "ship" | "pickup",
+): boolean {
+  if (method !== "POST" || new URL(url).pathname !== "/api/cart/quote") return false;
+  return (body as { fulfillment?: unknown } | null)?.fulfillment === fulfillment;
+}
+
+/**
+ * Wait for the quote the checkout sends after the shopper picks `fulfillment`,
+ * and resolve to its refusal text (null when it quoted). Call it BEFORE the
+ * click that changes fulfillment, then await it after.
+ * `waitForLoadState("networkidle")` returns on the idle gap before the debounced
+ * re-quote fires, so a check made after it lands inside the ~0.5 s window where
+ * "Continue to payment" is off while the quote is in flight (GOL-4128).
+ */
+export async function waitForQuote(page: Page, fulfillment: "ship" | "pickup"): Promise<string | null> {
+  const res = await page.waitForResponse((r) => {
+    const req = r.request();
+    let body: unknown = null;
+    try {
+      body = req.postDataJSON();
+    } catch {
+      return false;
+    }
+    return isQuoteFor(r.url(), req.method(), body, fulfillment);
+  });
+  if (res.status() < 400) return null;
+  const body = await res.json().catch(() => null);
+  return typeof body?.error === "string" ? body.error : null;
+}
+
 /** Whether any part of `locator` is inside the current viewport. */
 export async function isInViewport(page: Page, locator: Locator): Promise<boolean> {
   const box = await locator.boundingBox();

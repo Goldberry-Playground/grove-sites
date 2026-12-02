@@ -1,4 +1,4 @@
-import { expectRefusalVisible, isInViewport, lastQuoteRefusal, test, expect } from "./watchdog";
+import { expectRefusalVisible, isInViewport, test, expect, waitForQuote } from "./watchdog";
 import {
   PREORDER_CTA,
   addCurrentProductToCart,
@@ -32,7 +32,6 @@ const checkoutForm = (page: import("@playwright/test").Page) =>
 test.describe("checkout surfaces every refusal", () => {
   test("switching a shipped pre-order to farm pickup shows any refusal on screen", async ({
     page,
-    apiCalls,
   }) => {
     const product = await findProductByCtaOrNull(page, PREORDER_CTA, {
       preorder: { method: "ship", zone: 6, wave: "fall" },
@@ -45,11 +44,10 @@ test.describe("checkout surfaces every refusal", () => {
     await page.goto("/checkout");
     await fillCheckoutForm(page, { state: "WV" });
 
+    // The state select and the radio each re-quote; judge only the pickup one.
+    const quoted = waitForQuote(page, "pickup");
     await checkoutForm(page).getByText(/^Farm pickup/).click();
-    // The state select and the radio each re-quote; judge only the settled one.
-    await page.waitForLoadState("networkidle");
-
-    const refusal = lastQuoteRefusal(apiCalls);
+    const refusal = await quoted;
     const submit = page.locator(".grove-checkout__submit");
     if (refusal) {
       // The backend refused this wave for pickup: the shopper must SEE why,
@@ -73,23 +71,30 @@ test.describe("checkout surfaces every refusal", () => {
     await page.goto("/checkout");
     await fillCheckoutForm(page, { state: "WV" });
 
-    for (const choice of [/^Farm pickup/, /^Ship to me/]) {
-      await checkoutForm(page).getByText(choice).click();
+    const choices = [
+      { label: /^Farm pickup/, fulfillment: "pickup" },
+      { label: /^Ship to me/, fulfillment: "ship" },
+    ] as const;
+    for (const { label, fulfillment } of choices) {
+      // Wait for THIS choice's re-quote: the button is off for ~0.5 s while it is
+      // in flight, and networkidle returns before the debounced quote fires.
+      const quoted = waitForQuote(page, fulfillment);
+      await checkoutForm(page).getByText(label).click();
+      await quoted;
       const submit = page.locator(".grove-checkout__submit");
       await submit.scrollIntoViewIfNeeded();
-      // Let the re-quote for the new fulfillment settle before judging the button.
-      await page.waitForLoadState("networkidle");
-      if (await submit.isDisabled()) {
-        const alerts = page.getByRole("alert");
+      // Retry until the form has rendered the quote: enabled, or off with a reason.
+      await expect(async () => {
+        if (await submit.isEnabled()) return;
         const shown = [];
-        for (const a of await alerts.all()) {
+        for (const a of await page.getByRole("alert").all()) {
           if ((await a.isVisible()) && (await isInViewport(page, a))) shown.push(a);
         }
         expect(
           shown.length,
-          `"Continue to payment" is disabled after choosing ${choice} with no alert on screen`,
+          `"Continue to payment" is disabled after choosing ${label} with no alert on screen`,
         ).toBeGreaterThan(0);
-      }
+      }).toPass({ timeout: 5_000 });
     }
   });
 
