@@ -3,11 +3,12 @@
 **Status:** verified 2026-10-19 (GOL-3446); shared Valkey cache added and proven locally
 2026-11-10 · applies to every storefront app in this monorepo
 
-**Prod state 2026-11-18:** the code is deployed (Train #5) but the shared cache is **off on
-prod**. The `grove-prod-valkey` cluster exists, yet no prod app has `VALKEY_URL` /
-`GROVE_CACHE_NAMESPACE` (odoocker `storefront_cache_apps` defaults to `[]`), so every prod
-instance runs the per-instance file cache described under "With either var unset". Turning it on
-is a per-app targeted apply in odoocker (GOL-3907).
+**Prod state 2026-12-03 (after Train #6):** the shared cache is **on for goldberry only**.
+`grove-goldberry-prod` carries `VALKEY_URL` / `GROVE_CACHE_NAMESPACE` (odoocker
+`storefront_cache_apps` defaults to `["goldberry"]`, rollout step 1). Hub, nursery and ggg do
+not, so their instances, including both nursery instances, still run the per-instance file cache
+described under "With either var unset". Adding an app is a per-app targeted apply in odoocker
+(GOL-3907, currently blocked).
 
 ## Shared data cache (Valkey)
 

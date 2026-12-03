@@ -2,7 +2,7 @@
 
 `ownership.yml` lives at the root of each participating repo. It maps path
 globs to the agent(s) that **own** (implement) code under those paths and the
-agent(s) required to **review** it. The [CEO decomposition routine](https://github.com/EngineeringMoonBear/AgenticOS/issues/249)
+agent(s) required to **review** it. The [CEO decomposition routine](https://github.com/Goldberry-Playground/AgenticOS/issues/249)
 (GOL-154) reads these files to turn a spec into D2-partitioned, owned,
 reviewable child issues:
 

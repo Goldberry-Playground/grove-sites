@@ -8,7 +8,7 @@ Canonical brand-asset manifest — **ADR-009 Tier 4** (`odoocker/docs/ADR/`, vau
 - `src/index.ts` — typed getters. A missing/renamed asset is a type error, not a 404.
 - `src/ingest/` (`@grove/brand/ingest`) — the **typed brand-entry path** for the AgenticOS `#assets` logo lane: the `KNOWN_BRANDS`/`KNOWN_CLASSES` taxonomy (reconciled with the caption parser), a per-brand entry model, and `createAssetBrand({ repo, pr })` implementing the `AssetBrand.proposeBrandEntry(...) → { prUrl }` seam GOL-92 injects. Entries land under `registry/<brand>.json`.
 
-Raster renders (1600px PNG) are **not** committed — they live on DO Spaces + CDN and resolve via `NEXT_PUBLIC_ASSET_BASE` (per-env, via the Grove Secrets Pipeline / Infisical).
+Raster renders (1600px PNG) are **not** committed — they live on DO Spaces + CDN and resolve via `NEXT_PUBLIC_ASSETS_URL` (per-env; baked into the images by `docker.yml`, unset locally).
 
 ## Usage
 
@@ -17,7 +17,7 @@ import { gatherLogoSvg, gatherLogoPng } from "@grove/brand";
 
 <img src={gatherLogoSvg("horizontal")} alt="Gather at the Grove" />
 // → "/brand/gather/gather-logo-horizontal.svg" locally
-// → "https://<cdn>/brand/gather/gather-logo-horizontal.svg" when NEXT_PUBLIC_ASSET_BASE is set
+// → "https://<cdn>/brand/gather/gather-logo-horizontal.svg" when NEXT_PUBLIC_ASSETS_URL is set
 ```
 
 Next apps consuming the TS source directly need the package in `transpilePackages`.
@@ -27,10 +27,10 @@ The hub app also carries git-tracked copies at `apps/hub/public/brand/gather/` s
 ## Uploading renders to DO Spaces
 
 ```sh
-infisical run -- ./scripts/upload-brand-assets.sh
+./scripts/upload-brand-assets.sh
 ```
 
-See `scripts/upload-brand-assets.sh` for required env (`SPACES_BUCKET`, `SPACES_REGION`, AWS-style creds).
+See `scripts/upload-brand-assets.sh` for required env (`SPACES_BUCKET`, `SPACES_REGION`, AWS-style creds). Infisical is retired, so the `infisical run --` wrapper in that script's header no longer works: export the env from 1Password instead (reference the item by name, never paste values).
 
 ## Variants
 

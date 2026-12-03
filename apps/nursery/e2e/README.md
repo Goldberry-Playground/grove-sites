@@ -81,7 +81,7 @@ money path on it.
 
 Selector source of truth is `packages/checkout/src/components/CheckoutPage.tsx`
 and `CartPage.tsx`. Prefer role/text selectors; add `data-testid`s in the
-component (coordinate with Alice) rather than brittle CSS where a stable hook is
+component (coordinate with Ada) rather than brittle CSS where a stable hook is
 missing.
 
 ## QA release gate (2026-09-07) — `qa-*.spec.ts` + the new-feature specs
