@@ -272,7 +272,7 @@ jobs:
   # `scripts/**` PRs it exists to catch. ci.yml runs on every PR, on merge_group,
   # and on push to main, which is what "green on main" needs.
   #
-  # Measured 2026-10-06 against ShellCheck 0.11.0 over all 8 shell scripts under
+  # Measured 2026-10-06 against ShellCheck 0.11.0 (now pinned to v0.12.0 below) over all 8 shell scripts under
   # scripts/ with exactly this config: the only warning-level finding in the tree
   # was the one #1013 fixes, so this job is green on its first run. severity
   # stays at `warning` — 3 style/info-level findings remain; dial up to `style`
@@ -296,3 +296,7 @@ jobs:
         with:
           scandir: ./scripts
           severity: warning
+          # Pinned: the action's default `stable` floats, and ShellCheck 0.12.0
+          # added SC2337, which turned main red with no repo
+          # change (GOL-4157). Bump deliberately and fix new findings in the same PR.
+          version: v0.12.0

@@ -137,7 +137,7 @@ for tenant in "${TENANTS[@]}"; do
     ctype="${pair#*:}"
 
     # Skip the pass entirely if this tenant has no files of this extension.
-    if ! find "$local_dir" -type f -iname "*.$ext" -print -quit | grep -q .; then
+    if [[ -z "$(find "$local_dir" -type f -iname "*.$ext" -print -quit)" ]]; then
       continue
     fi
 
