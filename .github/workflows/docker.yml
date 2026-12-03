@@ -110,6 +110,11 @@ jobs:
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v4
 
+      # Daily cache-bust for the runner stage's `apk upgrade` layer (GOL-4131).
+      - id: apk_epoch
+        name: Compute apk upgrade epoch
+        run: echo "value=$(date -u +%F)" >> "$GITHUB_OUTPUT"
+
       - name: Build image (local load)
         uses: docker/build-push-action@v7
         with:
@@ -135,6 +140,7 @@ jobs:
           # as the NEXT_PUBLIC_OO_RUM_CLIENT_TOKEN repo secret (empty on
           # untrusted forks → the OpenObserve sink stays disabled, no breakage).
           build-args: |
+            APK_UPGRADE_EPOCH=${{ steps.apk_epoch.outputs.value }}
             NEXT_PUBLIC_ASSETS_URL=https://assets.gatheringatthegrove.com
             NEXT_PUBLIC_RUM_ENABLED=true
             NEXT_PUBLIC_RUM_ENV=production
