@@ -17,7 +17,18 @@ import { NurseryCheckoutView } from "./checkout-view";
 // deposit is charged (GOL-3028). Best-effort and drift-safe like every other
 // feed read — a null feed falls back to the baked snapshot inside
 // `resolveCompliance`, so the notice never silently disappears.
+//
+// `CHECKOUT_HOLD=1` (RUN_TIME env, no NEXT_PUBLIC, no build-time inlining)
+// pauses nursery checkout during the company-3 detach window (GOL-4194 /
+// GOL-4191). force-dynamic keeps this page out of the static shell so the flag
+// is read on every request and the paused note matches the server's 503 the
+// moment Terra's odoocker#1077 switch flips.
+export const dynamic = "force-dynamic";
+
 export default async function Page() {
   const shippingFeed = await odoo.shipping.rateFeed();
-  return <NurseryCheckoutView compliance={resolveCompliance(shippingFeed)} />;
+  const held = process.env.CHECKOUT_HOLD === "1";
+  return (
+    <NurseryCheckoutView compliance={resolveCompliance(shippingFeed)} held={held} />
+  );
 }

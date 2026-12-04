@@ -4,6 +4,7 @@ import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { CheckoutPage } from "./CheckoutPage";
 import { CartProvider } from "../cart-store";
+import { CHECKOUT_PAUSED_MESSAGE } from "../checkout-hold";
 
 // GOL-942: the checkout "Continue to payment" step POSTs to
 // /api/checkout/session and expected JSON. When that request never reaches the
@@ -306,5 +307,59 @@ describe("<CheckoutPage /> — fulfillment: ship vs farm pickup (GOL-1075)", () 
       (fetchSpy.mock.calls[0][1] as RequestInit).body as string,
     );
     expect(body.fulfillment).toBe("ship");
+  });
+});
+
+describe("<CheckoutPage /> — maintenance hold (GOL-4194)", () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+    seedCart();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("shows the paused note and disables submit when held", async () => {
+    render(
+      <CartProvider>
+        <CheckoutPage held />
+      </CartProvider>,
+    );
+    await screen.findByLabelText(/Full name/);
+
+    expect(screen.getByText(CHECKOUT_PAUSED_MESSAGE)).toBeDefined();
+    const submit = document.querySelector<HTMLButtonElement>(
+      'button[type="submit"]',
+    );
+    expect(submit!.disabled).toBe(true);
+  });
+
+  it("does not POST to the session route while held", async () => {
+    const fetchSpy = vi.spyOn(globalThis, "fetch");
+    render(
+      <CartProvider>
+        <CheckoutPage held />
+      </CartProvider>,
+    );
+    await screen.findByLabelText(/Full name/);
+
+    fireEvent.click(
+      document.querySelector<HTMLButtonElement>('button[type="submit"]')!,
+    );
+    // A disabled submit must not reach /api/checkout/session.
+    expect(fetchSpy).not.toHaveBeenCalledWith(
+      "/api/checkout/session",
+      expect.anything(),
+    );
+  });
+
+  it("renders normally (no paused note, submit enabled) when not held", async () => {
+    await renderCheckout();
+    expect(screen.queryByText(CHECKOUT_PAUSED_MESSAGE)).toBeNull();
+    const submit = document.querySelector<HTMLButtonElement>(
+      'button[type="submit"]',
+    );
+    expect(submit!.disabled).toBe(false);
   });
 });

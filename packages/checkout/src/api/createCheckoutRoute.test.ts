@@ -418,6 +418,87 @@ describe("createCheckoutRoute payload validation", () => {
   });
 });
 
+describe("createCheckoutRoute maintenance hold (GOL-4194)", () => {
+  it("returns 503 checkout_paused with Retry-After and never touches Odoo when held", async () => {
+    const odoo = makeOdoo();
+    const handler = createCheckoutRoute(odoo, {
+      allowedOrigins: ALLOWED,
+      hold: () => true,
+    });
+
+    const res = await handler(postReq(validPayload()));
+
+    expect(res.status).toBe(503);
+    const body = await res.json();
+    expect(body.code).toBe("checkout_paused");
+    expect(body.error).toMatch(/paused/i);
+    expect(res.headers.get("Retry-After")).toBe("900");
+    expect(odoo.orders.create).not.toHaveBeenCalled();
+  });
+
+  // The runbook verify step curls an empty body: held → 503 (hold wins before
+  // validation), not held → 400 (validation runs). Both must leave Odoo alone.
+  it("holds before body validation — an empty {} body returns 503 when held", async () => {
+    const odoo = makeOdoo();
+    const handler = createCheckoutRoute(odoo, {
+      allowedOrigins: ALLOWED,
+      hold: () => true,
+    });
+    const res = await handler(postReq({}));
+    expect(res.status).toBe(503);
+    expect(odoo.orders.create).not.toHaveBeenCalled();
+  });
+
+  it("an empty {} body returns 400 (not 503) when not held", async () => {
+    const odoo = makeOdoo();
+    const handler = createCheckoutRoute(odoo, {
+      allowedOrigins: ALLOWED,
+      hold: () => false,
+    });
+    const res = await handler(postReq({}));
+    expect(res.status).toBe(400);
+    expect(odoo.orders.create).not.toHaveBeenCalled();
+  });
+
+  it("behaves normally when hold() returns false", async () => {
+    const odoo = makeOdoo();
+    const handler = createCheckoutRoute(odoo, {
+      allowedOrigins: ALLOWED,
+      hold: () => false,
+    });
+    const res = await handler(postReq(validPayload()));
+    expect(res.status).toBe(200);
+    expect(odoo.orders.create).toHaveBeenCalledTimes(1);
+  });
+
+  it("is not gated without a hold option, even with CHECKOUT_HOLD=1 (goldberry/GGG)", async () => {
+    const prev = process.env.CHECKOUT_HOLD;
+    process.env.CHECKOUT_HOLD = "1";
+    try {
+      const odoo = makeOdoo();
+      // goldberry/GGG routes are constructed WITHOUT a hold option, so the
+      // gate is opt-in and their env flag (if any) is never consulted.
+      const handler = createCheckoutRoute(odoo, { allowedOrigins: ALLOWED });
+      const res = await handler(postReq(validPayload()));
+      expect(res.status).toBe(200);
+      expect(odoo.orders.create).toHaveBeenCalledTimes(1);
+    } finally {
+      if (prev === undefined) delete process.env.CHECKOUT_HOLD;
+      else process.env.CHECKOUT_HOLD = prev;
+    }
+  });
+
+  it("checks Origin before the hold — a cross-origin POST never consults hold()", async () => {
+    const odoo = makeOdoo();
+    const hold = vi.fn(() => true);
+    const handler = createCheckoutRoute(odoo, { allowedOrigins: ALLOWED, hold });
+    const res = await handler(postReq(validPayload(), "https://evil.example"));
+    expect(res.status).toBe(403);
+    expect(hold).not.toHaveBeenCalled();
+    expect(odoo.orders.create).not.toHaveBeenCalled();
+  });
+});
+
 describe("createCheckoutRoute shipWave validation", () => {
   it("passes a valid shipWave through to the order", async () => {
     const odoo = makeOdoo();
