@@ -220,3 +220,70 @@ describe("createCheckoutSessionRoute", () => {
     expect(JSON.stringify(await res.json())).not.toContain("Traceback");
   });
 });
+
+describe("createCheckoutSessionRoute maintenance hold (GOL-4194)", () => {
+  it("returns 503 checkout_paused with Retry-After and never mints a session when held", async () => {
+    const odoo = makeOdoo();
+    const handler = createCheckoutSessionRoute(odoo, {
+      allowedOrigins: ALLOWED,
+      hold: () => true,
+    });
+
+    const res = await handler(postReq(validPayload()));
+
+    expect(res.status).toBe(503);
+    const body = await res.json();
+    expect(body.code).toBe("checkout_paused");
+    expect(body.error).toMatch(/paused/i);
+    expect(res.headers.get("Retry-After")).toBe("900");
+    expect(odoo.checkout.createSession).not.toHaveBeenCalled();
+  });
+
+  it("holds before validation — an empty {} body returns 503 when held", async () => {
+    const odoo = makeOdoo();
+    const handler = createCheckoutSessionRoute(odoo, {
+      allowedOrigins: ALLOWED,
+      hold: () => true,
+    });
+    const res = await handler(postReq({}));
+    expect(res.status).toBe(503);
+    expect(odoo.checkout.createSession).not.toHaveBeenCalled();
+  });
+
+  it("an empty {} body returns 400 (not 503) when not held", async () => {
+    const odoo = makeOdoo();
+    const handler = createCheckoutSessionRoute(odoo, {
+      allowedOrigins: ALLOWED,
+      hold: () => false,
+    });
+    const res = await handler(postReq({}));
+    expect(res.status).toBe(400);
+    expect(odoo.checkout.createSession).not.toHaveBeenCalled();
+  });
+
+  it("behaves normally when hold() returns false", async () => {
+    const odoo = makeOdoo();
+    const handler = createCheckoutSessionRoute(odoo, {
+      allowedOrigins: ALLOWED,
+      hold: () => false,
+    });
+    const res = await handler(postReq(validPayload()));
+    expect(res.status).toBe(200);
+    expect(odoo.checkout.createSession).toHaveBeenCalledTimes(1);
+  });
+
+  it("is not gated without a hold option, even with CHECKOUT_HOLD=1 (goldberry/GGG)", async () => {
+    const prev = process.env.CHECKOUT_HOLD;
+    process.env.CHECKOUT_HOLD = "1";
+    try {
+      const odoo = makeOdoo();
+      const handler = createCheckoutSessionRoute(odoo, { allowedOrigins: ALLOWED });
+      const res = await handler(postReq(validPayload()));
+      expect(res.status).toBe(200);
+      expect(odoo.checkout.createSession).toHaveBeenCalledTimes(1);
+    } finally {
+      if (prev === undefined) delete process.env.CHECKOUT_HOLD;
+      else process.env.CHECKOUT_HOLD = prev;
+    }
+  });
+});

@@ -15,10 +15,19 @@ import { type ComplianceMap } from "../../lib/plant-compliance";
  * `compliance.carve_outs` feed the checkout gate blocks with and the PDP notice
  * renders from, with no client round-trip and no second source of truth.
  */
-export function NurseryCheckoutView({ compliance }: { compliance: ComplianceMap }) {
+export function NurseryCheckoutView({
+  compliance,
+  held = false,
+}: {
+  compliance: ComplianceMap;
+  /** Maintenance hold from the server's RUN_TIME `CHECKOUT_HOLD` read
+   *  (GOL-4194). Disables Pay and shows the paused note. */
+  held?: boolean;
+}) {
   return (
     <CheckoutPage
       brand="nursery"
+      held={held}
       depositQuoteHref="/api/cart/quote"
       promoPreviewHref="/api/checkout/promo"
       tiersHref="/api/cart/tiers"
