@@ -1,6 +1,6 @@
 # DigitalOcean App Platform — frontend deploys
 
-Four App Platform spec files, one per business. Each spec wires GitHub →
+Five App Platform spec files: four storefronts, one per business, plus `discord-bridge.yaml` (the internal Discord interactions endpoint for `apps/discord-bridge`). Each spec wires GitHub →
 Dockerfile build → DO App Platform with auto-redeploy on push to `main`.
 
 > **Where the live apps are actually defined.** The running QA (`grove-*-qa`)

@@ -230,7 +230,7 @@ Each storefront's `.env.local` follows the same shape (see the per-app `.env.loc
 | `TENANT_ID` | No | per app | **Not read by the code.** The `X-Grove-Tenant` header value comes from the hardcoded `tenantId` in each app's `tenant.config.ts`; the entry in `.env.local.example` is informational only |
 | `NEXT_PUBLIC_TENANT_ID` | No | per app | Same value, exposed to the client — scopes the localStorage cart key per tenant |
 | `ODOO_URL` | Yes | `http://localhost:8069` | Odoo instance URL for the REST API |
-| `ODOO_API_KEY` | Yes in production | — | Optional in local dev (public endpoints such as products, cart and orders use `auth=public`). In a production runtime `tenant.secrets.ts` refuses to start without it, and newsletter signup (`/api/newsletter/subscribe`) returns 503 when it is missing |
+| `ODOO_API_KEY` | Yes in production | — | Optional in local dev for browsing only (products and cart are `auth=public`). Creating an order and the checkout routes are `auth=bearer` in `grove_headless`, so local checkout fails without it. In a production runtime `tenant.secrets.ts` refuses to start without it, and newsletter signup (`/api/newsletter/subscribe`) returns 503 when it is missing |
 | `GHOST_URL` | Yes | `http://localhost:2368/2369/2370` | Ghost CMS instance URL (one instance per tenant: goldberry 2368, ggg 2369, nursery 2370) |
 | `GHOST_CONTENT_KEY` | Yes | — | Ghost Content API key. Generate via `make ghost-setup-<tenant>` in the odoocker stack |
 | `GROVE_PUBLISH_WEBHOOK_SECRET` | No | — | HMAC secret for the guides publish webhook (`/api/webhooks/publish`). Unset = the receiver fails closed (401 on every delivery) |
@@ -464,7 +464,7 @@ GitHub Actions workflows in `.github/workflows/`:
 
 | Workflow | Trigger | What it does |
 |----------|---------|--------------|
-| `ci.yml` | push / PR to `main` | Rejects tracked `.env` files; `pnpm lint` + `pnpm type-check` + `pnpm test` (Vitest); production build with standalone-output verification; `pnpm audit --audit-level=high` (blocking); secret scan via trufflehog (`--only-verified`) |
+| `ci.yml` | push / PR to `main` | Rejects tracked `.env` files; `pnpm lint` + `pnpm type-check` + `pnpm test` (Vitest); production build with standalone-output verification; dependency audit with Trivy (blocking; `pnpm audit` was retired 2026-07-15 because the npm audit endpoint it calls returns HTTP 410); secret scan via trufflehog (`--only-verified`) |
 | `docker.yml` | push / PR to `main` | Matrix build of all 4 frontend images (`grove-hub`, `grove-goldberry`, `grove-ggg`, `grove-nursery`), smoke test each container, Trivy image scan, publish to GHCR on `main` |
 | `preview-up.yml` / `preview-down.yml` | PR labeled `qa` / PR closed or unlabeled | Per-PR full-stack preview droplet: builds images at the PR HEAD, terraform-applies the odoocker `preview/` env, comments per-tenant URLs on the PR; teardown on close |
 | `do-spec-validate.yml` | push / PR | `doctl apps spec validate` for every `infra/do/*.yaml` |

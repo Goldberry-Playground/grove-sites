@@ -1,5 +1,7 @@
 # QA Deploy — Agent Guardrails (July 2026)
 
+> **Status 2026-12-06: historical (July 2026 QA sprint).** Section 1 no longer describes reality. Since the release train started (2026-09-21) QA is ephemeral: built on the Monday of a train and destroyed on the Thursday. Production Odoo (`odoo.gatheringatthegrove.com`) is the system of record and holds the real orders and inventory, so the "real data" premise of section 1 is true of prod, not of QA. Shippo, named in section 7, is retired. Whether to retire or rewrite this file is an open question for Josh.
+
 Operating rails for all agents (Claude Code sessions, Paperclip routines, the Dev Agent)
 working on the end-of-July QA deploy (QA window 2026-07-28 → 31). Locked 2026-07-20.
 These exist because **QA Odoo now holds real business data** — it is not a disposable sandbox.

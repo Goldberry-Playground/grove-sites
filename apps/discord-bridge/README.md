@@ -107,7 +107,7 @@ pnpm --filter @grove/discord-bridge start
    share one channel — `#cmo-approvals` (id `1527338819177938955`), where the
    bot is already a member. That id is a non-secret snowflake set inline in the
    digest workflow, so no `discord_*_channel_id` 1P field is required.
-2. Deploy `server.ts` to a droplet; set the Discord **Interactions Endpoint URL**
+2. Deploy `server.ts` as the DO App Platform app defined in `infra/do/discord-bridge.yaml` (not a droplet); set the Discord **Interactions Endpoint URL**
    to `https://<host>/interactions` (Discord validates it with a PING —
    verification is already implemented).
 3. Run `register-commands` once.
