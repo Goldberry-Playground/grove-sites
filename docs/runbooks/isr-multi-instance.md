@@ -3,12 +3,15 @@
 **Status:** verified 2026-10-19 (GOL-3446); shared Valkey cache added and proven locally
 2026-11-10 · applies to every storefront app in this monorepo
 
-**Prod state 2026-12-03 (after Train #6):** the shared cache is **on for goldberry only**.
-`grove-goldberry-prod` carries `VALKEY_URL` / `GROVE_CACHE_NAMESPACE` (odoocker
-`storefront_cache_apps` defaults to `["goldberry"]`, rollout step 1). Hub, nursery and ggg do
-not, so their instances, including both nursery instances, still run the per-instance file cache
-described under "With either var unset". Adding an app is a per-app targeted apply in odoocker
-(GOL-3907, currently blocked).
+**Prod state 2026-12-06:** the shared cache is wired on **goldberry and nursery**.
+`grove-goldberry-prod` and `grove-nursery-prod` (both instances) carry `VALKEY_URL` /
+`GROVE_CACHE_NAMESPACE`; nursery was added on 2026-12-03 19:02Z by a targeted apply
+(odoocker#1068, `storefront_cache_apps` now defaults to `["goldberry", "nursery"]`, rollout
+step 2). Wired is not the same as proven: actual cache use on nursery has not been confirmed
+yet (look for `[grove-warmer] cycle done` in the app logs and `grove:nursery:d:*` keys). Hub and
+ggg are not wired, so their instances still run the per-instance file cache described under
+"With either var unset". Adding an app is a per-app targeted apply in odoocker (GOL-3907; ggg
+and hub are step 3, Josh's call).
 
 ## Shared data cache (Valkey)
 
