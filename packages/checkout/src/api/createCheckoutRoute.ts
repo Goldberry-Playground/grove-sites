@@ -8,12 +8,23 @@ import { isOriginAllowed, rejectOrigin } from "./origins";
 import { requireJsonContentType } from "./contentType";
 import { forwardCheckoutError, sanitizeUpstreamError } from "./upstreamError";
 import { validateOrderInput, validateRedirectUrl } from "./validation";
+import { checkoutPausedResponse } from "./checkoutHold";
 
 export interface CheckoutRouteOptions {
   /** Exact-match allowlist of `Origin` header values. State-changing POSTs
    *  from any other origin are rejected with 403. Must include the dev URL
    *  (e.g. http://localhost:3001) alongside the production hostnames. */
   allowedOrigins: readonly string[];
+  /**
+   * Opt-in maintenance hold (GOL-4194 / GOL-4191). When provided and it
+   * returns `true`, the route fails closed with a 503 `checkout_paused` right
+   * after the Origin check — before the body is parsed and before any Odoo or
+   * Stripe call — so no draft order is created and no payment can start. Read
+   * per request so a RUN_TIME env flip takes effect without a rebuild. Only
+   * `apps/nursery` passes this; goldberry, GGG and hub stay byte-identical and
+   * are never gated, even if `CHECKOUT_HOLD=1` is present in their env.
+   */
+  hold?: () => boolean;
 }
 
 /**
@@ -26,10 +37,11 @@ export interface CheckoutRouteOptions {
  */
 export function createCheckoutRoute(
   odoo: OdooClient,
-  { allowedOrigins }: CheckoutRouteOptions,
+  { allowedOrigins, hold }: CheckoutRouteOptions,
 ) {
   return async function POST(request: Request) {
     if (!isOriginAllowed(request, allowedOrigins)) return rejectOrigin();
+    if (hold?.()) return checkoutPausedResponse();
     const ctReject = requireJsonContentType(request);
     if (ctReject) return ctReject;
 
@@ -64,10 +76,11 @@ export function createCheckoutRoute(
  */
 export function createCheckoutSessionRoute(
   odoo: OdooClient,
-  { allowedOrigins }: CheckoutRouteOptions,
+  { allowedOrigins, hold }: CheckoutRouteOptions,
 ) {
   return async function POST(request: Request) {
     if (!isOriginAllowed(request, allowedOrigins)) return rejectOrigin();
+    if (hold?.()) return checkoutPausedResponse();
     const ctReject = requireJsonContentType(request);
     if (ctReject) return ctReject;
 

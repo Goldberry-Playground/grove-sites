@@ -34,6 +34,7 @@ import { ConsultOffer } from "./ConsultOffer";
 import { WithGroveNext } from "./grove-next-seam";
 import { CHECKOUT_HANDOFF_COOKIE, encodeHandoff } from "../checkout-handoff";
 import { SEED_SHIP_TO_STATES, SHIP_TO_STATES, SHIP_TO_COUNTRIES, US_SHIP_TO_STATES } from "../ship-to-states";
+import { CHECKOUT_PAUSED_MESSAGE } from "../checkout-hold";
 
 const STRIPE_PAYMENT_METHOD = [
   { value: "card", label: "Pay by card — secure Stripe checkout" },
@@ -132,6 +133,7 @@ export function CheckoutPage({
   tiersHref,
   shipStateNotice,
   liveShipping = false,
+  held = false,
 }: {
   brand?: GroveBrand;
   depositQuoteHref?: string;
@@ -164,6 +166,14 @@ export function CheckoutPage({
     state: string,
     items: readonly CartItem[],
   ) => React.ReactNode;
+  /**
+   * Maintenance hold (GOL-4194 / GOL-4191). When true, Pay/Continue is disabled
+   * and a short "checkout paused" note takes the top blocking slot. The page
+   * passes this from a RUN_TIME `CHECKOUT_HOLD` read so it matches the server's
+   * 503; a page already open when the flag flips still gets that 503's note on
+   * submit. Cart, PDP and promo preview keep working.
+   */
+  held?: boolean;
 } = {}) {
   const { items, hydrated, subtotal, setWave, moveSeedHarvest, confirmSeedHarvest, consultRequested, setConsultRequested } =
     useCart();
@@ -289,6 +299,7 @@ export function CheckoutPage({
           ? "Unavailable"
           : "Checking…";
   const blocked =
+    held ||
     mixedCart ||
     quoteError !== null ||
     preorderUnconfirmed ||
@@ -447,14 +458,16 @@ export function CheckoutPage({
     // decides.
     route: depositQuote?.fulfillmentRoute ?? (liveShipping ? "printify" : null),
   });
-  const blockingMessage = mixedCart
-    ? mixedCartMessage(items)
-    : quoteError ??
-      (showPreorderUnconfirmed
-        ? PREORDER_DEPOSIT_UNCONFIRMED_MESSAGE
-        : liveShippingUnavailable
-          ? LIVE_SHIPPING_UNAVAILABLE_MESSAGE
-          : null);
+  const blockingMessage = held
+    ? CHECKOUT_PAUSED_MESSAGE
+    : mixedCart
+      ? mixedCartMessage(items)
+      : quoteError ??
+        (showPreorderUnconfirmed
+          ? PREORDER_DEPOSIT_UNCONFIRMED_MESSAGE
+          : liveShippingUnavailable
+            ? LIVE_SHIPPING_UNAVAILABLE_MESSAGE
+            : null);
 
   // The order type and the seed-harvest-move disclosure stay in the page-grid
   // notice under the title. The submit-blocking REFUSAL does not: it moves to
