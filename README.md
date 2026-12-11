@@ -236,6 +236,7 @@ Each storefront's `.env.local` follows the same shape (see the per-app `.env.loc
 | `GROVE_PUBLISH_WEBHOOK_SECRET` | No | — | HMAC secret for the guides publish webhook (`/api/webhooks/publish`). Unset = the receiver fails closed (401 on every delivery) |
 | `VALKEY_URL` / `GROVE_CACHE_NAMESPACE` | No | — | Shared Valkey Data Cache (`@grove/next-cache`, all four apps including the hub). Either unset = per-instance file cache. See `docs/runbooks/isr-multi-instance.md` |
 | `CAPTURE_ALERT_WEBHOOK_URL` | No | — | Discord-compatible webhook for capture-route 5xx alerts (`@grove/newsletter`). Unset = log line only |
+| `CHECKOUT_HOLD` | No | — | Nursery only. Runtime maintenance hold (GOL-4194, #1336): when exactly `1`, `/api/checkout` and `/api/checkout/session` answer 503 `{"code":"checkout_paused"}` (`Retry-After: 900`) before any Odoo or Stripe call, and `/checkout` shows the paused note with Pay disabled. Unset or any other value = normal checkout. Set by odoocker `var.nursery_checkout_hold` (odoocker `docs/RUNBOOK-nursery-checkout-hold.md`). On `main` only as of 2026-12-11; the prod image `2bd9dd43` predates it |
 | `PLANNER_ENABLED` | No | — | Nursery only. Runtime switch for `/plan` and the homepage planner teaser; unset = `/plan` 404s |
 | `LIVECHAT_CHANNEL_ID` / `LIVECHAT_ODOO_URL` | No | — | Nursery only. Runtime config for the support chat widget; the widget renders only when a channel id is set (see `apps/nursery/.env.local.example`) |
 

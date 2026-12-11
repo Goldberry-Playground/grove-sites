@@ -13,6 +13,11 @@ ggg are not wired, so their instances still run the per-instance file cache desc
 "With either var unset". Adding an app is a per-app targeted apply in odoocker (GOL-3907; ggg
 and hub are step 3, Josh's call).
 
+**Update 2026-12-11:** step 3 is merged but not applied. odoocker#1079 changed the
+`storefront_cache_apps` default to all four apps (`goldberry`, `ggg`, `hub`, `nursery`). Prod is
+still as described above (goldberry and nursery only) until the Train #7 storefront promote
+(planned Wed 2026-12-16) applies odoocker `main`, at which point ggg and hub get the env too.
+
 ## Shared data cache (Valkey)
 
 Nursery, goldberry, ggg and hub load `@grove/next-cache` as their Next.js `cacheHandler`
