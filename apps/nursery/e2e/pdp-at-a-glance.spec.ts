@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { prepareWavePreorder } from "./helpers";
 import { catalogCards, readShopGrid } from "./qa-helpers";
 
 /**
@@ -171,15 +172,22 @@ test.describe("PDP — At a glance, desktop", () => {
   });
 
   test("the plant-two hint, when it applies, sets the quantity to 2", async ({ page }) => {
-    await gotoPdp(
-      page,
-      HAS_PLANT_TWO,
-      "no catalog product's pollination fact requires a partner right now",
-    );
+    // The chestnut fixture is authored to need a partner; no real listing may be.
+    const card = (await readShopGrid(page)).find((c) => /^AAA QA E2E Rule Chestnut/.test(c.name));
+    if (card) await page.goto(card.href);
+    else await gotoPdp(page, HAS_PLANT_TWO, "no product here needs a pollination partner");
+    // The hint renders only while the buy box can add, which for bareroot means an open wave.
+    if (card) {
+      const wave = await prepareWavePreorder(page, { method: "pickup" });
+      test.skip(wave === null, "no pickup pre-order wave is open today, so the hint is hidden");
+    }
 
     const cta = page.getByRole("button", { name: /^Set quantity to 2$/ });
     await expect(cta).toHaveCount(1);
-    await cta.click();
+    // By keyboard: the focus rule below protects keyboard users, and Safari never focuses a
+    // button on click.
+    await cta.focus();
+    await page.keyboard.press("Enter");
 
     // The stepper the hint drives lives in the buy box, not inside the hint.
     const qty = page.locator(`${BUY} input`).first();

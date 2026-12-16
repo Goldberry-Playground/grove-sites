@@ -112,17 +112,16 @@ test.describe("checkout — ship-to green list mirror", () => {
     }
   });
 
-  // Targeted: the exact product and state from the GOL-2973 report. Chestnut
-  // Grove (template 22) declares a Castanea-led botanical, which the carve-out
-  // map blocks into FL/OR/WA. Skipped rather than failed where the catalog
-  // differs (not published, or `grove_compliance_exempt` still set) so this
-  // can't go red on a data difference it isn't testing.
-  test("Chestnut Grove quotes WV but is not cleared for FL", async ({ page }) => {
-    const res = await page.goto("/shop/22");
-    test.skip(!res || res.status() >= 400, "template 22 is not published here");
+  // Targeted: the product kind and state from the GOL-2973 report. A Castanea botanical is
+  // blocked into FL/OR/WA by the carve-out map. Runs on the chestnut fixture from
+  // grove-odoo-modules `scripts/seed_e2e_test_inventory.py`; skips only where that is absent.
+  test("a chestnut quotes WV but is not cleared for FL", async ({ page }) => {
+    const card = (await readShopGrid(page)).find((c) => /^AAA QA E2E Rule Chestnut/.test(c.name));
+    test.skip(!card, "the chestnut fixture is not in this catalog; run `make qa-l3-seed-e2e`");
+    await page.goto(card!.href);
 
     const estimator = shippingEstimator(page);
-    test.skip((await estimator.count()) === 0, "template 22 renders no shipping estimator");
+    await expect(estimator).toBeVisible();
     const stateSelect = estimator.locator("select").first();
 
     // Control: an unregulated green state still prices normally.
@@ -131,10 +130,7 @@ test.describe("checkout — ship-to green list mirror", () => {
 
     await stateSelect.selectOption("FL");
     const flText = await estimator.innerText();
-    test.skip(
-      !/Not cleared for Florida/.test(flText),
-      "template 22 is not carve-out-blocked into FL in this environment",
-    );
+    expect(flText).toMatch(/Not cleared for Florida/);
     // No rate, the reason named, the swap offered, a live next action.
     expect(flText).not.toMatch(/\$\d/);
     expect(flText).not.toMatch(/exact rate is confirmed at checkout/);
