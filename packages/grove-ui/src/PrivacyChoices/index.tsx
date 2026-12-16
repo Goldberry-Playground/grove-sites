@@ -86,11 +86,12 @@ export function PrivacyChoices({
     return () => d.removeEventListener("click", onClick);
   }, []);
 
-  const hint = locked
+  const state = locked
     ? "Your browser is sending a Global Privacy Control or Do Not Track signal, so these stay off. You don't need to do anything."
     : on
-      ? "On. You can turn this off at any time."
-      : "Off on this device. Google and Meta tags won't load here.";
+      ? "You can turn this off at any time."
+      : "Google and Meta tags won't load here.";
+  const hint = saved ? `Saved on this device. ${state}` : state;
 
   return (
     <>
@@ -139,12 +140,10 @@ export function PrivacyChoices({
               <span className="grove-privacy-choices__state">{on ? "On" : "Off"}</span>
             </button>
           </div>
-          <p id={hintId} className="grove-privacy-choices__hint">
+          {/* Polite live region: after a toggle, screen readers hear "Saved on
+              this device." plus what the new state means. */}
+          <p id={hintId} className="grove-privacy-choices__hint" aria-live="polite">
             {hint}
-          </p>
-
-          <p className="grove-privacy-choices__saved" role="status">
-            {saved ? "Saved on this device." : ""}
           </p>
 
           <div className="grove-privacy-choices__footer">

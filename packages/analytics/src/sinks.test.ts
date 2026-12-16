@@ -142,3 +142,15 @@ describe("startAnalytics — active when configured", () => {
     await vi.waitFor(() => expect(rumInit).toHaveBeenCalledTimes(1));
   });
 });
+
+describe("pageview", () => {
+  it("counts one view per route change, not per effect run", async () => {
+    const sinks = await freshSinks();
+    sinks.startAnalytics(plausibleConfig());
+    sinks.pageview("/shop");
+    sinks.pageview("/shop"); // StrictMode re-runs the mount effect
+    sinks.pageview("/shop/29");
+    sinks.pageview("/shop");
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+  });
+});

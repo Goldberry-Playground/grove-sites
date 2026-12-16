@@ -240,3 +240,18 @@ describe("marketing sinks — an eligible visitor", () => {
     expect(((window as W).dataLayer ?? []).length).toBe(before);
   });
 });
+
+describe("privacyRegionRoute (the hub's cached pages)", () => {
+  it("answers one boolean, never cached, never the country", async () => {
+    const { privacyRegionRoute } = await import("./region-route");
+    const yes = privacyRegionRoute(new Request("https://x/api/privacy/region", { headers: { "cf-ipcountry": "US" } }));
+    expect(await yes.json()).toEqual({ eligible: true });
+    expect(yes.headers.get("cache-control")).toBe("private, no-store");
+    // A fetch-spec Request drops Sec-* headers; Next's incoming request keeps them.
+    const withGpc = { headers: new Headers({ "cf-ipcountry": "US", "sec-gpc": "1" }) } as unknown as Request;
+    const no = privacyRegionRoute(withGpc);
+    expect(await no.json()).toEqual({ eligible: false });
+    const unknown = privacyRegionRoute(new Request("https://x/api/privacy/region"));
+    expect(await unknown.json()).toEqual({ eligible: false });
+  });
+});

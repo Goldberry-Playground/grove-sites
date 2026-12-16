@@ -23,6 +23,9 @@
 }
 
 .grove-privacy-choices {
+  /* The UA centres a modal dialog with margin: auto; app CSS resets (Tailwind
+     preflight) zero it, which pins the panel to the top-left corner. */
+  margin: auto;
   width: min(28rem, calc(100vw - 2 * var(--grove-space-4)));
   max-width: none;
   padding: 0;
@@ -139,18 +142,13 @@
 
 .grove-privacy-choices__state {
   min-width: 2rem;
+  line-height: 1;
   font-weight: var(--grove-font-weight-semibold, 600);
   font-size: var(--grove-text-sm, 0.875rem);
 }
 
-.grove-privacy-choices__saved {
-  margin: 0;
-  min-height: 1.25em;
-  font-size: var(--grove-text-sm, 0.875rem);
-  color: var(--grove-color-success-fg, var(--grove-color-ink));
-}
-
 .grove-privacy-choices__footer {
+  margin-top: var(--grove-space-2);
   display: flex;
   align-items: center;
   justify-content: space-between;

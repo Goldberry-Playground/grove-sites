@@ -47,7 +47,7 @@ describe("<PrivacyChoices /> (GOL-4080)", () => {
     expect(window.localStorage.getItem("grove-privacy-choices")).toBe("off");
     expect((heard.mock.calls[0][0] as CustomEvent).detail).toEqual({ marketing: false });
     expect(screen.getByRole("switch").textContent).toContain("Off");
-    expect(screen.getByRole("status").textContent).toBe("Saved on this device.");
+    expect(document.body.textContent).toContain("Saved on this device. Google and Meta tags won't load here.");
     window.removeEventListener("grove:privacy-choices", heard);
   });
 

@@ -26,7 +26,16 @@ export function startAnalytics(config: AnalyticsConfig | null): boolean {
   return active.length > 0;
 }
 
+let lastPath: string | null = null;
+
+/**
+ * One page view per route change. A repeat for the same path (React re-running
+ * the mount effect, as StrictMode does in development) is not a new view and
+ * would double-count in every sink, so it is dropped.
+ */
 export function pageview(path: string): void {
+  if (path === lastPath) return;
+  lastPath = path;
   for (const sink of active) sink.pageview(path);
 }
 
