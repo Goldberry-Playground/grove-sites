@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import {
+  ANY_BUY_LABEL,
   addCurrentProductToCart,
   expectOnReview,
   fillCheckoutForm,
@@ -31,10 +32,9 @@ import {
  *      (no estimator, pickup CTA copy) and the checkout form must lock
  *      fulfillment to pickup rather than collect an address it will refuse.
  *
- * Both tests are data-conditional: the prod data flips (templates 22/132/133/134/
- * 135 exempt, 93 pickup-only) are Josh's, and QA may not carry the fixtures. An
- * absent fixture skips with a named reason — a data gap is not a storefront
- * regression. The FLAG PLUMBING itself is unit-tested (odoo-client normalizers,
+ * Both tests run on "AAA QA E2E Rule …" fixtures from grove-odoo-modules
+ * `scripts/seed_e2e_test_inventory.py`. An absent fixture skips with a named
+ * reason — a data gap is not a storefront regression. The FLAG PLUMBING itself is unit-tested (odoo-client normalizers,
  * `isPickupOnly`, `buyStateFor`, the kit's `forcePickup`), so this spec only
  * covers what unit tests cannot: that the flows actually complete.
  */
@@ -43,12 +43,11 @@ test.describe("GOL-2588 — compliance-exempt ships to OH, pickup-only locks ful
     // Any shippable buy CTA: a bundle can be in stock or reservable, but it must
     // not be pickup-only (that is the other test's subject and a different gate).
     const product = await findProductByCtaOrNull(page, ["Add to cart", "Pre-order for $10"], {
-      nameMatch: /remembrance grove/i,
+      nameMatch: /^AAA QA E2E Rule Exempt Bundle/,
     });
     test.skip(
       product === null,
-      'no shippable "Remembrance Grove" in the QA catalog — seed the bundle fixture ' +
-        "(GOL-2589) and flip grove_compliance_exempt before this can run",
+      "the exempt-bundle fixture is not in the QA catalog; run `make qa-l3-seed-e2e`",
     );
     if (!product) return; // narrowing for TS; test.skip already stopped the run
 
@@ -76,14 +75,15 @@ test.describe("GOL-2588 — compliance-exempt ships to OH, pickup-only locks ful
   test("a pickup-only product says so on the PDP and locks checkout to pickup", async ({
     page,
   }) => {
-    // The CTA copy IS the signal: `buyStateFor` only renders "Reserve for farm
-    // pickup" once `isPickupOnly` resolved true, so matching on it finds a
-    // pickup-only product without needing to know which template Josh flipped.
-    const product = await findProductByCtaOrNull(page, "Reserve for farm pickup");
+    // Found by name, not by CTA: a pickup-only bareroot tree reads "Pre-order for
+    // $10" while a wave is open, so "Reserve for farm pickup" misses it all winter.
+    const product = await findProductByCtaOrNull(page, ANY_BUY_LABEL, {
+      nameMatch: /^AAA QA E2E Rule Pickup Only/,
+      preorder: { method: "pickup" },
+    });
     test.skip(
       product === null,
-      "no farm-pickup-only product in the QA catalog — flip grove_pickup_only on a " +
-        "template (prod: 93) before this can run",
+      "the pickup-only fixture is not in the QA catalog, or no pickup wave is open; run `make qa-l3-seed-e2e`",
     );
     if (!product) return;
 
@@ -96,7 +96,7 @@ test.describe("GOL-2588 — compliance-exempt ships to OH, pickup-only locks ful
     await expect(page.getByText("Farm pickup only.", { exact: false }).first()).toBeVisible();
     await expect(page.getByText(/Ships to \d+ states/)).toHaveCount(0);
 
-    await addCurrentProductToCart(page, 1, "Reserve for farm pickup");
+    await addCurrentProductToCart(page, 1, product.buyLabel, { method: "pickup" });
     await page.goto("/checkout");
 
     const form = page.locator("form.grove-checkout__grid");

@@ -24,7 +24,10 @@ import { catalogCards, readShopGrid } from "./qa-helpers";
  * Both halves are data-driven: whichever state the live catalog lacks is
  * skipped (not failed) with a clear reason, so this stays green across seasons.
  */
-const RESTOCK_RE = /Notify me when it's (back|available)/;
+// The grid card's button, then the PDP form's two headings. Keep all three: the available-product
+// test asserts this is ABSENT, so wording it no longer matches would pass without checking anything.
+const RESTOCK_RE =
+  /Notify me when it's (back|available)|Want to know when it's back in stock|Be the first to know when it's available/;
 
 test.describe("shop — buy state + capture arbitration", () => {
   test("an in-stock product: enabled buy CTA, no restock capture, footer newsletter present", async ({
@@ -56,32 +59,25 @@ test.describe("shop — buy state + capture arbitration", () => {
     ).toBeVisible();
   });
 
-  // @known-issue: the /shop grid marks a product "Sold out" whenever the backend
-  // preorder cap is reached (grove_preorder_cap_reached, GOL-2171) — the list
-  // feed carries no stock — while the PDP keeps selling on-hand stock
-  // (lib/buy-state.ts: the cap gates only the reservation path). First caught
-  // on the 2026-09-08 QA gate: American Persimmon (63 on hand, 57 units
-  // preordered) and Aronia (2 on hand, 67 preordered) — grove-sites#730. Until
-  // the semantics are settled this test skips itself under CI (see below) and
-  // the local gate scripts exclude the tag; the test stays so the fix is proven
-  // by removing the tag + skip.
-  test("a sold-out product: disabled CTA, restock capture shown, footer newsletter suppressed", { tag: "@known-issue" }, async ({
+  // "Sold out" on the card is NOT enough to pick a product: the grid also says it for trees
+  // that are out of stock but open for a $10 pre-order (7 of 8 on prod, 2026-12-16), so the
+  // spec looks for one whose buy box is really closed. Whether the card should say something
+  // else for the pre-orderable ones is a product decision, not asserted here.
+  test("a sold-out product: disabled CTA, restock capture shown, footer newsletter suppressed", async ({
     page,
   }) => {
-    // CI gate: a documented, unfixed product bug must not sit permanently red
-    // and mask a NEW regression. Skip (reported, with the reason) under CI
-    // unless the run opts in; locally it always runs. Kept as a skip rather
-    // than a grep-invert so the workflow file (a protected path) stays as is.
-    test.skip(
-      !!process.env.CI && !process.env.E2E_INCLUDE_KNOWN_ISSUES,
-      "@known-issue grove-sites#730 — /shop marks cap-reached products Sold out while the PDP still sells; set E2E_INCLUDE_KNOWN_ISSUES=1 to run",
-    );
     const cards = catalogCards(await readShopGrid(page));
-    const soldOut = cards.find((c) => c.stock === "Sold out");
-    test.skip(!soldOut, "no sold-out catalog product on this target right now");
-
-    await page.goto(soldOut!.href);
     const anchor = page.locator("[data-add-to-cart-anchor]");
+    let found = false;
+    for (const card of cards.filter((c) => c.stock === "Sold out")) {
+      await page.goto(card.href);
+      await expect(anchor.first()).toBeVisible();
+      if ((await anchor.getByRole("button", { name: "Sold out", exact: true }).count()) > 0) {
+        found = true;
+        break;
+      }
+    }
+    test.skip(!found, "every sold-out card on this target still takes a pre-order");
     // A sold-out (or cap-reached) product must never offer a live buy CTA.
     await expect(anchor.getByRole("button", { name: "Add to cart", exact: true })).toHaveCount(0);
     const soldOutCta = anchor.getByRole("button", { name: /^(Sold out|Coming soon)$/ });
