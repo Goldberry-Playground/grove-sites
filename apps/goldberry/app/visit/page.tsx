@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { GlyphIcon } from "@grove/ui-kit";
 import type { Metadata } from "next";
-import { assetPath } from "@grove/ui";
+import { assetPath, formatPhone } from "@grove/ui";
 import { pageMetadata } from "../../lib/site-metadata";
+import { tenantConfig } from "../../tenant.config";
 
 export const metadata: Metadata = pageMetadata({
   path: "/visit",
@@ -144,7 +145,7 @@ export default function VisitPage() {
             <strong>Contact</strong>
             sales@goldberrygrove.farm
             <br />
-            (304) 900-3351
+            {formatPhone(tenantConfig.contact.phone)}
             <br />
             @thegoldberrygrove on Instagram
           </div>
