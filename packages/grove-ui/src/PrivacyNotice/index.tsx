@@ -47,7 +47,7 @@ const joinNames = (names: readonly string[]) =>
 
 export function PrivacyNotice({
   brandName,
-  lastUpdated = "October 2026",
+  lastUpdated = "December 2026",
   className = "",
 }: PrivacyNoticeProps) {
   const others = GROVE_BRAND_NAMES.filter((n) => n !== brandName);
@@ -92,8 +92,9 @@ export function PrivacyNotice({
             whatever you write in the form.
           </li>
           <li>
-            <strong>When you browse:</strong> basic visit data such as pages viewed, rough
-            location from your IP address, browser type, and page load speed. We use it to see
+            <strong>When you browse:</strong> basic visit data such as pages viewed, buttons
+            clicked, rough location from your IP address, browser type, and page load speed. We
+            use it to see
             what&apos;s working and to fix slow or broken pages. We don&apos;t use advertising
             trackers and we don&apos;t sell this data.
           </li>
@@ -168,9 +169,13 @@ export function PrivacyNotice({
             even after you ask us to delete the rest.
           </li>
           <li>
-            <strong>Cookies:</strong> our sites use only the cookies needed to run your cart and
-            checkout. You can block cookies in your browser, but checkout won&apos;t work
-            without them.
+            <strong>Cookies:</strong> our sites use the cookies needed to run your cart and
+            checkout. Some of our sites also set one cookie of our own to measure visits. It
+            holds a random ID, lasts up to a year, and lets us tell a returning browser from a
+            new one. It doesn&apos;t hold your name or email, and we don&apos;t use it for
+            advertising. If your browser sends a Do Not Track signal, we don&apos;t set it. You
+            can block cookies in your browser, but checkout won&apos;t work without the cart and
+            checkout ones.
           </li>
         </ul>
       </section>
