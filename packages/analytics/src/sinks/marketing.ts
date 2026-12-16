@@ -1,4 +1,4 @@
-import { PRIVACY_CHOICE_EVENT, clearMarketingCookies, injectScript, marketingAllowed, whenIdle } from "../consent";
+import { PRIVACY_CHOICE_EVENT, clearMarketingCookies, injectScript, marketingAllowed } from "../consent";
 import type { AnalyticsConfig, AnalyticsItem, AnalyticsProps, AnalyticsSink, MarketingConfig } from "../types";
 
 type Call = { kind: "page"; path: string } | { kind: "event"; name: string; props: AnalyticsProps; items?: AnalyticsItem[] };
@@ -33,7 +33,7 @@ const MAX_BUFFER = 50;
  */
 export function marketingSink(tag: MarketingTag, deps: {
   allowed: (cfg: MarketingConfig) => Promise<boolean>;
-  idle: (fn: () => void) => void;
+  /** Loads a vendor script after idle, never two at once. */
   inject: (src: string) => void;
 }): AnalyticsSink & { reset(): void } {
   let state: "off" | "deciding" | "on" | "revoked" = "off";
@@ -58,7 +58,8 @@ export function marketingSink(tag: MarketingTag, deps: {
         installed = true;
         tag.install(cfg!, id);
         const src = tag.scriptSrc(id);
-        deps.idle(() => deps.inject(src));
+        // injectScript waits for idle itself, one script at a time.
+        deps.inject(src);
       } else {
         tag.regrant(id);
       }
@@ -119,5 +120,5 @@ export function marketingSink(tag: MarketingTag, deps: {
   };
 }
 
-/** The real gate, idle scheduler and script loader. Tests pass their own. */
-export const defaultMarketingDeps = { allowed: marketingAllowed, idle: whenIdle, inject: injectScript };
+/** The real gate and script loader. Tests pass their own. */
+export const defaultMarketingDeps = { allowed: marketingAllowed, inject: injectScript };

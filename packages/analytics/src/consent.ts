@@ -66,12 +66,32 @@ export function whenIdle(fn: () => void): void {
   else window.addEventListener("load", run, { once: true });
 }
 
-/** Append an async third-party script. A script that fails to load only loses its own events. */
+let injectChain: Promise<void> = Promise.resolve();
+
+/**
+ * Append an async third-party script, one at a time. gtag.js and fbevents.js
+ * each cost a long task to parse and run (measured on GOL-4080: roughly 250 to
+ * 450 ms apiece under Lighthouse's 4x CPU throttle). Back to back they made one
+ * ~1.2 s busy stretch; serialised, each waits for the previous script to finish
+ * and for the next idle period, so a tap in between still gets handled (INP).
+ * A script that fails to load only loses its own events.
+ */
 export function injectScript(src: string): void {
-  const el = document.createElement("script");
-  el.async = true;
-  el.src = src;
-  document.head.appendChild(el);
+  injectChain = injectChain.then(
+    () =>
+      new Promise<void>((done) => {
+        whenIdle(() => {
+          const el = document.createElement("script");
+          el.async = true;
+          el.src = src;
+          el.onload = el.onerror = () => done();
+          // A script that hangs (blocked CDN, stalled connection) must not hold
+          // the next one back forever.
+          setTimeout(done, 10_000);
+          document.head.appendChild(el);
+        });
+      }),
+  );
 }
 
 /**

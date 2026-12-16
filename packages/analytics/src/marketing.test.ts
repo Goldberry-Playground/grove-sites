@@ -30,6 +30,11 @@ function tagScripts(): string[] {
     .filter((src) => /googletagmanager\.com|connect\.facebook\.net/.test(src));
 }
 
+/** happy-dom never loads scripts; fire `load` the way a browser would. */
+function finishScripts() {
+  for (const el of document.querySelectorAll("script")) el.dispatchEvent(new Event("load"));
+}
+
 async function freshSinks() {
   vi.resetModules();
   return import("./sinks");
@@ -182,6 +187,11 @@ describe("marketing sinks — an eligible visitor", () => {
     // Nothing is fetched synchronously with the first render.
     expect(tagScripts()).toEqual([]);
     sinks.pageview("/shop/29");
+    // One vendor script at a time: the second waits for the first to finish.
+    await vi.waitFor(() => expect(tagScripts()).toHaveLength(1), { timeout: 3000 });
+    await new Promise((r) => setTimeout(r, 100));
+    expect(tagScripts()).toHaveLength(1);
+    finishScripts();
     await vi.waitFor(() => expect(tagScripts()).toHaveLength(2), { timeout: 3000 });
     expect(tagScripts().some((s) => s.includes("gtag/js?id=G-TEST12345"))).toBe(true);
     expect(tagScripts().some((s) => s.endsWith("/en_US/fbevents.js"))).toBe(true);
@@ -200,6 +210,8 @@ describe("marketing sinks — an eligible visitor", () => {
   it("asks the region endpoint once for a cached page, then loads", async () => {
     const sinks = await freshSinks();
     sinks.startAnalytics(resolveAnalyticsConfig(ENV));
+    await vi.waitFor(() => expect(tagScripts()).toHaveLength(1), { timeout: 3000 });
+    finishScripts();
     await vi.waitFor(() => expect(tagScripts()).toHaveLength(2), { timeout: 3000 });
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
