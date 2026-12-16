@@ -16,6 +16,15 @@ const fetchMock = vi.fn<(url: string, init?: RequestInit) => Promise<Response>>(
   Promise.resolve(new Response(null, { status: 202 })),
 );
 
+const NO_MARKETING: AnalyticsConfig["marketing"] = {
+  enabled: false,
+  ga4MeasurementId: "",
+  metaPixelId: "",
+  region: "ineligible",
+  regionEndpoint: "/api/privacy/region",
+  debug: false,
+};
+
 function ooConfig(over: Partial<AnalyticsConfig> = {}): AnalyticsConfig {
   return {
     enabled: true,
@@ -31,6 +40,7 @@ function ooConfig(over: Partial<AnalyticsConfig> = {}): AnalyticsConfig {
       insecureHTTP: false,
     },
     plausible: { enabled: false, host: "", domain: "" },
+    marketing: NO_MARKETING,
     ...over,
   };
 }
@@ -50,6 +60,7 @@ function plausibleConfig(): AnalyticsConfig {
       insecureHTTP: false,
     },
     plausible: { enabled: true, host: "https://plausible.example.com", domain: "atthegrovenursery.com" },
+    marketing: NO_MARKETING,
   };
 }
 

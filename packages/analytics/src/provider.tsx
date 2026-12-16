@@ -3,7 +3,8 @@
 import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
 
-import { pageview, startAnalytics } from "./sinks";
+import { trackGenerateLead } from "./events";
+import { pageview, rumActive, startAnalytics } from "./sinks";
 import type { AnalyticsConfig } from "./types";
 import { reportWebVitals } from "./web-vitals";
 
@@ -26,9 +27,20 @@ export function AnalyticsProvider({ config }: { config?: AnalyticsConfig | null 
   useEffect(() => {
     if (bootstrapped.current) return;
     bootstrapped.current = true;
-    // Only pay for web-vitals instrumentation when a sink is live.
-    if (startAnalytics(config ?? null)) reportWebVitals();
+    // Web vitals go to the cookieless RUM sinks only; GA4 and Meta get none.
+    if (startAnalytics(config ?? null) && rumActive()) reportWebVitals();
   }, [config]);
+
+  // A newsletter form (CaptureForm in @grove/ui-kit) announces an accepted
+  // signup as a DOM event, so the design system needn't import this package.
+  useEffect(() => {
+    const onLead = (e: Event) => {
+      const d = (e as CustomEvent<{ brand?: string; source?: string }>).detail ?? {};
+      trackGenerateLead({ brand: d.brand ?? "unknown", location: d.source ?? "unknown" });
+    };
+    window.addEventListener("grove:lead", onLead);
+    return () => window.removeEventListener("grove:lead", onLead);
+  }, []);
 
   useEffect(() => {
     if (pathname) pageview(pathname);

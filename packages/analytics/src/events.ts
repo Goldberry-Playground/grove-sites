@@ -1,6 +1,6 @@
 import { sha256Hex } from "./hash";
 import { emit } from "./sinks";
-import type { AnalyticsProps } from "./types";
+import type { AnalyticsItem, AnalyticsProps } from "./types";
 
 // Funnel events that represent a one-shot step (checkout start, checkout error)
 // are deduped per page session: a double submit, a React StrictMode double
@@ -9,25 +9,39 @@ import type { AnalyticsProps } from "./types";
 // `purchase` keeps its own ref guard at the PurchaseTracker call site.
 const firedKeys = new Set<string>();
 
-function emitOnce(key: string, name: string, props?: AnalyticsProps): void {
+function emitOnce(key: string, name: string, props?: AnalyticsProps, items?: AnalyticsItem[]): void {
   if (firedKeys.has(key)) return;
   firedKeys.add(key);
-  emit(name, props);
+  emit(name, props, items);
 }
 
 /**
- * Funnel step 1 — a product variant was added to the cart. We ship `variant_id`
- * (low-cardinality) rather than the product name: the name is high-cardinality
- * free text that bloats Plausible's custom-property table and buys nothing the
- * catalog can't join back from the id.
+ * A product page was shown (GA4 `view_item`, Meta `ViewContent`), GOL-4080.
+ * `name` rides along as `item_name` for GA4's item reports; the Plausible sink
+ * drops it (high-cardinality free text).
+ */
+export function trackViewItem(input: { variantId: number | string; name?: string; price: number }): void {
+  emit("view_item", {
+    variant_id: String(input.variantId),
+    ...(input.name ? { item_name: input.name } : {}),
+    price: input.price,
+  });
+}
+
+/**
+ * Funnel step 1 — a product variant was added to the cart. `variant_id` is the
+ * join key every sink keeps; `item_name` is only for GA4's item reports and the
+ * Plausible sink drops it, since free-text names bloat its property table.
  */
 export function trackAddToCart(input: {
   variantId: number | string;
+  name?: string;
   price: number;
   quantity: number;
 }): void {
   emit("add_to_cart", {
     variant_id: String(input.variantId),
+    ...(input.name ? { item_name: input.name } : {}),
     price: input.price,
     quantity: input.quantity,
   });
@@ -37,11 +51,26 @@ export function trackAddToCart(input: {
  * Funnel step 2 — the checkout form was submitted. Deduped per page session so a
  * buyer who submits twice (or a double-invoked effect) counts as one start.
  */
-export function trackBeginCheckout(input: { itemCount: number; subtotal: number }): void {
-  emitOnce("begin_checkout", "begin_checkout", {
-    item_count: input.itemCount,
-    subtotal: input.subtotal,
-  });
+export function trackBeginCheckout(input: {
+  itemCount: number;
+  subtotal: number;
+  items?: AnalyticsItem[];
+}): void {
+  emitOnce(
+    "begin_checkout",
+    "begin_checkout",
+    { item_count: input.itemCount, subtotal: input.subtotal },
+    input.items,
+  );
+}
+
+/**
+ * A newsletter signup was accepted (GA4 `generate_lead`, Meta `Lead`), GOL-4080.
+ * `brand` and `location` are the form's own low-cardinality labels (e.g.
+ * "nursery", "footer"). The email address never reaches any sink.
+ */
+export function trackGenerateLead(input: { brand: string; location: string }): void {
+  emit("generate_lead", { brand: input.brand, location: input.location });
 }
 
 /**

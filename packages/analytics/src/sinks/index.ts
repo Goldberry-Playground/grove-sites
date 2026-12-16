@@ -1,9 +1,11 @@
 import { doNotTrackEnabled } from "../config";
-import type { AnalyticsConfig, AnalyticsProps, AnalyticsSink } from "../types";
+import type { AnalyticsConfig, AnalyticsItem, AnalyticsProps, AnalyticsSink } from "../types";
+import { ga4Sink } from "./ga4";
+import { metaSink } from "./meta";
 import { openobserveSink } from "./openobserve";
 import { plausibleSink } from "./plausible";
 
-const SINKS: AnalyticsSink[] = [openobserveSink, plausibleSink];
+const SINKS: AnalyticsSink[] = [openobserveSink, plausibleSink, ga4Sink, metaSink];
 
 let active: AnalyticsSink[] = [];
 let started = false;
@@ -28,8 +30,13 @@ export function pageview(path: string): void {
   for (const sink of active) sink.pageview(path);
 }
 
-export function emit(name: string, props?: AnalyticsProps): void {
-  for (const sink of active) sink.event(name, props);
+export function emit(name: string, props?: AnalyticsProps, items?: AnalyticsItem[]): void {
+  for (const sink of active) sink.event(name, props, items);
+}
+
+/** True when a cookieless RUM sink is live, so Core Web Vitals have somewhere to go. */
+export function rumActive(): boolean {
+  return active.some((sink) => sink.name === "openobserve" || sink.name === "plausible");
 }
 
 /** True once at least one sink is live — used by tests and debug tooling. */
