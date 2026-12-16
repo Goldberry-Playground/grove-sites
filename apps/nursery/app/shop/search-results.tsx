@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { ShippingCalendar } from "@grove/odoo-client";
 import { departmentHref } from "../../lib/departments";
 import type { SearchGroup } from "../../lib/shop-search";
 import { ProductGrid } from "./product-grid";
@@ -7,6 +8,7 @@ export interface SearchResultsProps {
   groups: SearchGroup[];
   odooBase: string;
   dealLabel: string | null;
+  calendar: ShippingCalendar | null;
   /** The query, echoed in the coming-soon copy so the link's purpose is plain. */
   query: string;
 }
@@ -34,6 +36,7 @@ export function SearchResults({
   groups,
   odooBase,
   dealLabel,
+  calendar,
   query,
 }: SearchResultsProps) {
   // Keep the LCP priming and the card stagger honest across stacked grids.
@@ -83,6 +86,7 @@ export function SearchResults({
                 products={group.products}
                 odooBase={odooBase}
                 dealLabel={dealLabel}
+                calendar={calendar}
                 indexOffset={offset}
               />
             )}

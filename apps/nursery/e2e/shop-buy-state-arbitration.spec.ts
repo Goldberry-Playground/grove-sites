@@ -15,6 +15,7 @@ import { catalogCards, readShopGrid } from "./qa-helpers";
  *   - the /shop grid's stock line and each PDP's buy box agree with
  *     lib/buy-state.ts: an "In stock" card opens to an enabled "Add to cart"
  *     (or, for a bareroot listing, "Pre-order for $10" once an open wave is chosen);
+ *     outside the potted season every bareroot card says "Pre-order" instead;
  *     a "Sold out" card opens to a disabled "Sold out" CTA;
  *   - on an UNAVAILABLE PDP the restock capture ("Notify me when it's back")
  *     renders and the footer newsletter is suppressed;
@@ -30,12 +31,14 @@ const RESTOCK_RE =
   /Notify me when it's (back|available)|Want to know when it's back in stock|Be the first to know when it's available/;
 
 test.describe("shop — buy state + capture arbitration", () => {
-  test("an in-stock product: enabled buy CTA, no restock capture, footer newsletter present", async ({
+  test("a buyable product: enabled buy CTA, no restock capture, footer newsletter present", async ({
     page,
   }) => {
     const cards = catalogCards(await readShopGrid(page));
-    const inStock = cards.find((c) => c.stock === "In stock");
-    test.skip(!inStock, "no in-stock catalog product on this target right now");
+    // In winter nothing is "In stock": every tree the shop can sell is a pre-order.
+    const inStock =
+      cards.find((c) => c.stock === "In stock") ?? cards.find((c) => c.stock === "Pre-order");
+    test.skip(!inStock, "no buyable catalog product on this target right now");
 
     await page.goto(inStock!.href);
     const anchor = page.locator("[data-add-to-cart-anchor]");
@@ -45,8 +48,10 @@ test.describe("shop — buy state + capture arbitration", () => {
     await expect(cta.first()).toBeVisible();
     // A bareroot pre-order CTA enables only once an open wave is chosen.
     if ((await cta.first().innerText()).trim() === PREORDER_CTA) {
-      const wave = await prepareWavePreorder(page);
-      test.skip(wave === null, "the in-stock listing is a bareroot pre-order with no open zone 6 wave today (real date)");
+      // A farm-pickup-only tree cannot take a shipped wave, so try pickup before giving up.
+      const wave =
+        (await prepareWavePreorder(page)) ?? (await prepareWavePreorder(page, { method: "pickup" }));
+      test.skip(wave === null, "the listing is a bareroot pre-order with no open wave today (real date)");
     }
     await expect(cta.first()).toBeEnabled();
 
@@ -59,10 +64,9 @@ test.describe("shop — buy state + capture arbitration", () => {
     ).toBeVisible();
   });
 
-  // "Sold out" on the card is NOT enough to pick a product: the grid also says it for trees
-  // that are out of stock but open for a $10 pre-order (7 of 8 on prod, 2026-12-16), so the
-  // spec looks for one whose buy box is really closed. Whether the card should say something
-  // else for the pre-orderable ones is a product decision, not asserted here.
+  // "Sold out" on the card is not enough to pick a product while a target's Odoo predates the
+  // `has_bareroot` feed field: the grid then also says it for trees still open for a $10
+  // pre-order, so the spec looks for one whose buy box is really closed.
   test("a sold-out product: disabled CTA, restock capture shown, footer newsletter suppressed", async ({
     page,
   }) => {
@@ -98,7 +102,7 @@ test.describe("shop — buy state + capture arbitration", () => {
     page,
   }) => {
     // On the grid the restock capture sits inside the card (outside its link);
-    // it must appear on sold-out cards and never on in-stock ones.
+    // it must appear on sold-out cards and never on ones that can be bought or pre-ordered.
     await page.goto("/shop");
     const cards = page.locator(".var-card", { has: page.locator("a.var-card__link") });
     await cards.first().waitFor({ state: "visible" });
@@ -108,12 +112,12 @@ test.describe("shop — buy state + capture arbitration", () => {
         return {
           name: el.querySelector(".var-name")?.textContent?.trim() ?? "",
           soldOut: /Sold out/.test(text),
-          inStock: /In stock/.test(text),
+          buyable: /In stock|Pre-order/.test(text),
           restock: /Notify me when it's (back|available)/.test(text),
         };
       }),
     );
-    const wrong = audit.filter((c) => (c.inStock && c.restock) || (c.soldOut && !c.restock));
+    const wrong = audit.filter((c) => (c.buyable && c.restock) || (c.soldOut && !c.restock));
     expect(wrong, "cards whose restock capture disagrees with their stock line").toEqual([]);
   });
 });

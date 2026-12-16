@@ -789,8 +789,18 @@ h1 em, h2 em, h3 em {
    yet purchasable. Marked with a FILLED SQUARE so it stays distinguishable from
    the in-stock disc and sold-out ring in greyscale / under colour-blindness. */
 .var-stock--soon { color: var(--ink-soft); }
+/* Pre-order: amber like the product page's reserve line, with a DIAMOND mark. */
+.var-stock--preorder { color: var(--stock-reserve); }
+.var-ships {
+  display: block;
+  margin-top: 0.35rem;
+  font-size: 0.8rem;
+  line-height: 1.35;
+  color: var(--ink-soft);
+}
 .var-stock--in::before,
 .var-stock--out::before,
+.var-stock--preorder::before,
 .var-stock--soon::before {
   content: "";
   width: 0.5em;
@@ -802,6 +812,7 @@ h1 em, h2 em, h3 em {
 .var-stock--in::before { background: currentColor; }
 .var-stock--out::before { border: 1.5px solid currentColor; }
 .var-stock--soon::before { background: currentColor; border-radius: 1px; }
+.var-stock--preorder::before { background: currentColor; border-radius: 0; transform: rotate(45deg); }
 
 /* Larger inline stock line for the product page (§7 "Stock display"). Shares the
    two status tokens + the filled/hollow disc rule with the card badge above. */

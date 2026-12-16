@@ -103,6 +103,11 @@ export interface ApiProductListItem {
    */
   in_stock?: boolean;
   /**
+   * The product has a Bareroot variant, the only format sold by pre-order. Lets a catalog card say
+   * "Pre-order" without reading every variant. Optional: absent on a build that predates it.
+   */
+  has_bareroot?: boolean;
+  /**
    * Farm-pickup-only override (Odoo `grove_pickup_only`, GOL-2587 P1). `true`
    * when this template must never ship, regardless of its shipping tier — the
    * checkout gate rejects any SHIP order containing the line with a plain 400.
@@ -908,6 +913,11 @@ export interface Product {
    * the frontend only reads this flag (`buyStateFor`'s `capReached`).
    */
   preorderCapReached?: boolean;
+  /**
+   * Has a Bareroot (pre-order) variant. Catalog list only; undefined when the backend does not
+   * say, which is not the same as false.
+   */
+  hasBareroot?: boolean;
   /**
    * Farm-pickup-only override (Odoo `grove_pickup_only`, GOL-2587 P1). `true`
    * when this product must never ship, whatever its shipping tier — checkout

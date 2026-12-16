@@ -156,6 +156,7 @@ export function normalizeProductListItem(raw: ApiProductListItem): Product {
     // identical to a stock sell-out. Default false so mocks and pre-field
     // payloads stay uncapped.
     preorderCapReached: raw.preorder_cap_reached ?? false,
+    hasBareroot: raw.has_bareroot,
     // Fulfillment flags from `_fulfillment_flags`, served on BOTH list and detail
     // (GOL-2587 P1; `consult_built` added by GOL-3019). All three default false so
     // mocks and a grove_headless build that predates a field behave exactly as

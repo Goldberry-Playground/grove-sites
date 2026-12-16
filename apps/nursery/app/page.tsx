@@ -236,7 +236,7 @@ export default async function HomePage() {
           PLANNER_ENABLED (runtime env); renders nothing while the flag is off. */}
       <PlanTeaser />
 
-      <FeaturedLeadSellers products={products} total={total} />
+      <FeaturedLeadSellers products={products} total={total} calendar={shippingCalendar} />
 
       <section className="with-sidebar">
         <div>
