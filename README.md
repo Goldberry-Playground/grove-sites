@@ -262,6 +262,8 @@ Every `.env.local.example` also carries the `@grove/analytics` and `@grove/otel`
 | `NEXT_PUBLIC_RUM_ENABLED` / `NEXT_PUBLIC_RUM_ENV` | Client | Master switch for the analytics dual-writer (Do-Not-Track always honored) |
 | `NEXT_PUBLIC_OO_RUM_*` (`SITE`, `CLIENT_TOKEN`, `APP_ID`, `SERVICE`, `ORG`, `INSECURE`) | Client | OpenObserve RUM sink — enabled only when `SITE` + `CLIENT_TOKEN` are both set |
 | `NEXT_PUBLIC_PLAUSIBLE_HOST` / `NEXT_PUBLIC_PLAUSIBLE_DOMAIN` | Client | Self-hosted Plausible sink — enabled only when both are set |
+| `MARKETING_TAGS_ENABLED`, `GA4_MEASUREMENT_ID`, `META_PIXEL_ID` | Runtime, read per request | GA4 and Meta Pixel sinks (GOL-4080). Own switch, independent of `RUM_ENABLED`. Tags load after idle and only for eligible visitors: US by Cloudflare's `cf-ipcountry`, no Global Privacy Control, no Do-Not-Track, not switched off under the footer's Privacy choices. A malformed ID counts as unset. A brand with no `META_PIXEL_ID` never loads the pixel |
+| `GA4_DEBUG_MODE`, `MARKETING_TAGS_DEV_COUNTRY` | Local / QA only | `GA4_DEBUG_MODE=true` sends GA4 events to DebugView. `MARKETING_TAGS_DEV_COUNTRY=US` stands in for the Cloudflare country header on a machine that has none; ignored whenever the header is present |
 | `OTEL_SERVICE_NAME`, `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT`, `OTEL_EXPORTER_OTLP_HEADERS` | Server only | `@grove/otel` OTLP export to OpenObserve. Never `NEXT_PUBLIC_*` — the basic-auth header must not reach the browser. Blank endpoint = no-op |
 
 `NEXT_PUBLIC_ASSETS_URL` (unset locally) points `@grove/ui`'s `assetPath()` helper at the CDN in QA/prod; when unset, assets are served from each app's `/public`.
