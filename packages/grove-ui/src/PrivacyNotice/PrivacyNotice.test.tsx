@@ -26,7 +26,16 @@ describe("<PrivacyNotice /> (GOL-3456)", () => {
       expect(screen.getByRole("heading", { level: 2, name: h })).toBeDefined();
     }
     expect(screen.getByRole("navigation", { name: "On this page" })).toBeDefined();
-    expect(screen.getByText(/Last updated:/).textContent).toContain("October 2026");
+    expect(screen.getByText(/Last updated:/).textContent).toContain("December 2026");
+  });
+
+  it("discloses the visit-measurement cookie the RUM SDK sets (GOL-2331)", () => {
+    render(<PrivacyNotice brandName="At The Grove Nursery" />);
+    const cookies = screen.getByText("Cookies:").closest("li")?.textContent ?? "";
+    expect(cookies).not.toContain("only the cookies needed");
+    expect(cookies).toContain("to measure visits");
+    expect(cookies).toContain("lasts up to a year");
+    expect(cookies).toContain("Do Not Track");
   });
 
   it("honours the no-em-dash rule in everything a customer reads (GOL-589)", () => {
