@@ -15,7 +15,7 @@ import { isLivechatAbortNoise, isWebKitRscPrefetchNoise } from "./watchdog";
  *   - photos:      apps/nursery/app/product-image.tsx  (`img.product-photo` vs
  *                  the branded `div.product-ph` "Photo coming soon" fallback)
  *   - shop grid:   apps/nursery/app/shop/page.tsx      (`a.var-card`, stock line
- *                  "In stock" / "Sold out" / "Coming soon")
+ *                  "In stock" / "Pre-order" / "Sold out" / "Coming soon")
  *   - buy box:     apps/nursery/lib/buy-state.ts        (CTA labels)
  *   - promo input: packages/grove-ui/src/CheckoutPage/index.tsx
  *                  (`#grove-checkout-promo`, label "Promo code")
@@ -97,7 +97,7 @@ export function collectFailures(page: Page): {
 export interface ShopCard {
   href: string;
   name: string;
-  /** Stock line as rendered on the card: "In stock" | "Sold out" | "Coming soon". */
+  /** Stock line as rendered on the card: "In stock" | "Pre-order" | "Sold out" | "Coming soon". */
   stock: string;
 }
 
@@ -117,14 +117,7 @@ export async function readShopGrid(page: Page): Promise<ShopCard[]> {
     els.map((el) => {
       const a = el.querySelector('a.var-card__link[href^="/shop/"]') as HTMLAnchorElement | null;
       const name = el.querySelector(".var-name")?.textContent?.trim() ?? "";
-      const text = el.textContent ?? "";
-      const stock = /Coming soon/.test(text)
-        ? "Coming soon"
-        : /Sold out/.test(text)
-          ? "Sold out"
-          : /In stock/.test(text)
-            ? "In stock"
-            : "";
+      const stock = el.querySelector(".var-stock")?.textContent?.trim() ?? "";
       return { href: a?.getAttribute("href") ?? "", name, stock };
     }),
   );

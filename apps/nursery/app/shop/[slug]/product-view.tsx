@@ -60,6 +60,7 @@ import {
   waveZones,
   writeUsdaZone,
 } from "../../../lib/preorder-waves";
+import { preorderStockLabel } from "../../../lib/preorder-label";
 import {
   PREORDER_BADGE,
   PREORDER_CARD_LABEL,
@@ -965,7 +966,20 @@ export function ProductView({
             {/* Badge lives on an inner span: .stock-line is inline-flex (it
                 renders the status glyph via ::before), so it must not take
                 over the paragraph's block layout. */}
-            <span className={STOCK_TONE_CLASS[buy.stockTone]}>{buy.stockLabel}</span>
+            {isPreorder && !buy.ctaDisabled ? (
+              <span className={STOCK_TONE_CLASS.reserve}>
+                {preorderStockLabel({
+                  method: isPickupWave ? "pickup" : "ship",
+                  zone: waveZone,
+                  waves,
+                  wave,
+                  date: new Date(),
+                  calendar,
+                })}
+              </span>
+            ) : (
+              <span className={STOCK_TONE_CLASS[buy.stockTone]}>{buy.stockLabel}</span>
+            )}
           </p>
 
           {/* Weather-hold advisory (GOL-1177 `weather_hold_note`, surfaced

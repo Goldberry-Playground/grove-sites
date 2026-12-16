@@ -281,6 +281,17 @@ describe("ProductView: Farm pickup / Shipped gate", () => {
     }
   });
 
+  it("in winter the stock line says the order waits for spring, with the zone's dates", async () => {
+    vi.setSystemTime(new Date(Date.UTC(2026, 11, 16, 12)));
+    const user = userEvent.setup();
+    renderPdp();
+    expect(screen.getByText(/won't ship until spring; the dates depend on your zone/i)).toBeTruthy();
+    await user.selectOptions(screen.getByLabelText("Your USDA zone"), "6");
+    expect(screen.getByText(/won't ship until spring: about Apr \d+ to Apr \d+ for zone 6/i)).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: /farm pickup/i }));
+    expect(screen.getByText(/ready for farm pickup in spring/i)).toBeTruthy();
+  });
+
   it("Nov 22 zone 8: fall greyed with Order-by passed, spring selectable", async () => {
     vi.setSystemTime(new Date(Date.UTC(2026, 10, 22, 12)));
     localStorage.setItem("grove:usda-zone", "8");

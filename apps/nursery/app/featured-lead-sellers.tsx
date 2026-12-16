@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { GlyphIcon } from "@grove/ui-kit";
-import type { Product } from "@grove/odoo-client";
+import type { Product, ShippingCalendar } from "@grove/odoo-client";
 import { resolveOdooImageUrl, withOdooImageSize } from "@grove/odoo-client";
 import { odoo } from "../lib/clients";
 import { mockProducts } from "../data/mock-products";
@@ -8,10 +8,10 @@ import { ProductImage } from "./product-image";
 import {
   selectLeadSellers,
   displayPrice,
-  type LeadSeller,
 } from "../data/featured";
 import { varietyCountLabel } from "../lib/catalog-labels";
 import { productPath } from "../lib/product-path";
+import { cardStock } from "../lib/preorder-label";
 
 /**
  * Data-driven lead-seller row for the homepage (GOL-659).
@@ -56,10 +56,12 @@ function priceLabel(p: Product): string {
 interface FeaturedLeadSellersProps {
   products: Product[];
   total: number;
+  calendar?: ShippingCalendar | null;
 }
 
-export function FeaturedLeadSellers({ products, total }: FeaturedLeadSellersProps) {
-  const featured = selectLeadSellers(products);
+export function FeaturedLeadSellers({ products, total, calendar = null }: FeaturedLeadSellersProps) {
+  const today = new Date();
+  const featured = selectLeadSellers(products).map((p) => ({ ...p, stock: cardStock(p, today, calendar) }));
   const odooBase = process.env.ODOO_URL ?? "http://localhost:8069";
 
   return (
@@ -85,7 +87,7 @@ export function FeaturedLeadSellers({ products, total }: FeaturedLeadSellersProp
         </div>
       ) : (
         <div className="var-grid">
-          {featured.map((p: LeadSeller, i) => (
+          {featured.map((p, i) => (
             <Link
               key={p.id}
               href={productPath(p)}
@@ -135,12 +137,13 @@ export function FeaturedLeadSellers({ products, total }: FeaturedLeadSellersProp
                       priceLabel(p)
                     )}
                   </span>
-                  <span
-                    className={`var-stock ${p.available ? "var-stock--in" : "var-stock--out"}`}
-                  >
-                    {p.available ? "In stock" : "Sold out"}
+                  <span className={`var-stock var-stock--${p.stock.kind}`}>
+                    {p.stock.label}
                   </span>
                 </div>
+                {p.stock.note && (
+                  <span className="var-ships">{p.stock.note}</span>
+                )}
               </div>
             </Link>
           ))}

@@ -95,6 +95,8 @@ export async function ShopBrowse({ dept, nav, searchParams: sp }: ShopBrowseProp
   //    swallows an unreachable/absent program to `[]`, so a missing program can
   //    never invent a discount.
   const dealLabel = dealBadgeLabel(await odoo.promotions.auto());
+  // Same cached shipping feed the product page reads; null falls back to the bundled schedule.
+  const calendar = (await odoo.shipping.rateFeed())?.calendar ?? null;
 
   // 3) Apply category + tag + search + offer facets.
   //    Displayed = zone ∩ category ∩ tags ∩ search ∩ offer.
@@ -189,6 +191,7 @@ export async function ShopBrowse({ dept, nav, searchParams: sp }: ShopBrowseProp
             groups={groups}
             odooBase={odooBase}
             dealLabel={dealLabel}
+            calendar={calendar}
             query={q}
           />
         ) : (
@@ -249,6 +252,7 @@ export async function ShopBrowse({ dept, nav, searchParams: sp }: ShopBrowseProp
                   products={visible}
                   odooBase={odooBase}
                   dealLabel={dealLabel}
+                  calendar={calendar}
                 />
               )}
 

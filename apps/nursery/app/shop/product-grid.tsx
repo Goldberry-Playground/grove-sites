@@ -1,11 +1,12 @@
 import Link from "next/link";
-import type { Product } from "@grove/odoo-client";
+import type { Product, ShippingCalendar } from "@grove/odoo-client";
 import { resolveOdooImageUrl, withOdooImageSize } from "@grove/odoo-client";
 import { CaptureForm, CaptureSlot, REQUEST_CONSENT_TEXT } from "@grove/ui-kit";
 import { ProductImage } from "../product-image";
 import { varietyCountLabel } from "../../lib/catalog-labels";
 import { productPath } from "../../lib/product-path";
 import { showsDealBadge } from "../../lib/deals";
+import { cardStock } from "../../lib/preorder-label";
 
 // LCP priming (GOL-2074): mark only the first grid row as `priority` so those
 // images get `fetchpriority=high` + a preload link and skip lazy loading — they
@@ -35,6 +36,8 @@ export interface ProductGridProps {
    * one `/promotions/auto` read covers the whole grid.
    */
   dealLabel?: string | null;
+  /** Live ship calendar, so a pre-order card names the right season. Null uses the bundled one. */
+  calendar?: ShippingCalendar | null;
   /** Offset into the page's overall card sequence, so the LCP priming and the
    *  stagger animation stay correct when several grids stack (grouped search). */
   indexOffset?: number;
@@ -52,8 +55,10 @@ export function ProductGrid({
   products,
   odooBase,
   dealLabel = null,
+  calendar = null,
   indexOffset = 0,
 }: ProductGridProps) {
+  const today = new Date();
   return (
     <div className="var-grid var-grid--dense">
       {products.map((product, gridIndex) => {
@@ -64,8 +69,10 @@ export function ProductGrid({
         // (`preorderCapReached`) plus the coming-soon placeholder
         // (`saleOk === false`). Either makes the product unavailable → it earns
         // the restock capture.
-        const comingSoon = product.saleOk === false;
-        const soldOut = !comingSoon && (product.preorderCapReached || !product.available);
+        // A tree that still takes a pre-order is neither: see `cardStock`.
+        const stock = cardStock(product, today, calendar);
+        const comingSoon = stock.kind === "soon";
+        const soldOut = stock.kind === "out";
         const notifyEligible = comingSoon || soldOut;
         // Deal badge (GOL-2745): only on something you can actually buy today —
         // advertising a volume discount on a sold-out card is a dead end.
@@ -131,16 +138,9 @@ export function ProductGrid({
                       </span>
                     );
                   })()}
-                  {comingSoon ? (
-                    <span className="var-stock var-stock--soon">Coming soon</span>
-                  ) : (
-                    <span
-                      className={`var-stock ${soldOut ? "var-stock--out" : "var-stock--in"}`}
-                    >
-                      {soldOut ? "Sold out" : "In stock"}
-                    </span>
-                  )}
+                  <span className={`var-stock var-stock--${stock.kind}`}>{stock.label}</span>
                 </div>
+                {stock.note && <span className="var-ships">{stock.note}</span>}
               </div>
             </Link>
 
