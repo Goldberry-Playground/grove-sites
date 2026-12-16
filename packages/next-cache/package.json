@@ -20,12 +20,12 @@
     "iovalkey": "^0.4.0"
   },
   "peerDependencies": {
-    "next": "15.5.28"
+    "next": "15.5.29"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
     "esbuild": "^0.28.1",
-    "next": "15.5.28",
+    "next": "15.5.29",
     "typescript": "^5.7.0"
   }
 }

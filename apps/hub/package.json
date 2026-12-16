@@ -23,7 +23,7 @@
     "@grove/tokens": "workspace:*",
     "@grove/ui": "workspace:*",
     "@grove/ui-kit": "workspace:*",
-    "next": "15.5.28",
+    "next": "15.5.29",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "sanitize-html": "^2.17.4",

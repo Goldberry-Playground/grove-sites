@@ -63,7 +63,7 @@ redeploy or restart. No code change or rebuild is needed; the same image serves 
 To force every instance to refetch while it stays on, flush the tag (publish webhook) or delete
 the app's `grove:<ns>:*` keys.
 
-**Next.js version pin:** `next` is pinned to exactly `15.5.28` in the four apps because the
+**Next.js version pin:** `next` is pinned to exactly `15.5.29` in the four apps because the
 handler depends on cache internals (`FileSystemCache` import path, the `get`/`set` ctx shapes,
 route-cache keys) that changed between 15.5 patch releases. Any Next bump must re-run the
 two-instance cache proof before it ships. Pass criteria:

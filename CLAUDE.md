@@ -73,7 +73,7 @@ Write code following the architecture blueprint. Conventions:
   and tag flushes reach every instance; product data is never served older than 600s. Either
   var unset = per-instance file cache (today's behaviour, the off switch), which still caps
   product entries at 600s, so that bound holds in both modes. Checkout, cart quote
-  and promo reads stay live. Next is pinned to 15.5.28: re-run the cache spike before bumping
+  and promo reads stay live. Next is pinned to 15.5.29: re-run the cache spike before bumping
   it. See `docs/runbooks/isr-multi-instance.md`.
 
 ### 4. Code Review
