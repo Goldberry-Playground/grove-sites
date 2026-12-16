@@ -10,7 +10,11 @@
 // GOL-3456 adds the optional postal line (the CAN-SPAM address every brand
 // shares) and the "Privacy notice" link, so a footer that mounts the newsletter
 // form carries the address and the notice link next to it.
+//
+// GOL-4080 adds the "Privacy choices" link beside it: a button that opens the
+// one-switch panel (PrivacyChoices in @grove/ui-kit) for GA4 and the Meta Pixel.
 import type { CSSProperties } from "react";
+import { PrivacyChoices } from "@grove/ui-kit";
 
 export interface FooterContactProps {
   /** Raw digits, e.g. "4457875140". Non-digits are ignored. */
@@ -21,6 +25,8 @@ export interface FooterContactProps {
   address?: string;
   /** Where the "Privacy notice" link points. Omit to render no link. */
   privacyHref?: string;
+  /** Render the "Privacy choices" link next to the notice link. Needs `privacyHref`. */
+  privacyChoices?: boolean;
   className?: string;
 }
 
@@ -37,7 +43,14 @@ const linkStyle: CSSProperties = {
   textUnderlineOffset: "0.2em",
 };
 
-export function FooterContact({ phone, email, address, privacyHref, className }: FooterContactProps) {
+export function FooterContact({
+  phone,
+  email,
+  address,
+  privacyHref,
+  privacyChoices,
+  className,
+}: FooterContactProps) {
   const digits = phone.replace(/\D/g, "");
   // Only add the +1 country code when we recognise a US 10-digit number, the
   // same shape formatPhone renders; otherwise dial the raw digits so the href
@@ -68,6 +81,12 @@ export function FooterContact({ phone, email, address, privacyHref, className }:
           <a href={privacyHref} style={linkStyle}>
             Privacy notice
           </a>
+          {privacyChoices ? (
+            <>
+              {" · "}
+              <PrivacyChoices privacyHref={privacyHref} />
+            </>
+          ) : null}
         </>
       ) : null}
     </address>

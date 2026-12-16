@@ -100,7 +100,7 @@ export function AddToCartButton({
           { variantId, templateId, name, price, imageUrl, pickupOnly, consultBuilt, wave, seed },
           quantity,
         );
-        trackAddToCart({ variantId, price, quantity });
+        trackAddToCart({ variantId, name, price, quantity });
         // Open the mini-cart to confirm the add — a clear visual of what landed
         // in the cart plus a one-click path to checkout.
         openDrawer(variantId);

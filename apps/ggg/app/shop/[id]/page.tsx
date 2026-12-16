@@ -7,7 +7,7 @@ import { resolveOdooImageUrl } from "@grove/odoo-client";
 import { odoo } from "../../../lib/clients";
 import { AddToCartButton } from "./add-to-cart-button";
 import { GuideBlock } from "./guide-block";
-import { StickyAddToCartBar } from "@grove/checkout";
+import { StickyAddToCartBar, ViewItemTracker } from "@grove/checkout";
 import { sanitizeGuideHtml } from "../../../lib/sanitize";
 
 export const dynamic = "force-dynamic";
@@ -65,6 +65,11 @@ export default async function ProductDetailPage({
 
   return (
     <div className="mx-auto max-w-6xl px-6 py-12">
+      <ViewItemTracker
+        variantId={product.variants.length > 0 ? product.variants[0].id : product.id}
+        name={product.name}
+        price={product.variants.length > 0 ? product.variants[0].price : product.price}
+      />
       <Link
         href="/shop"
         className="text-sm text-foreground/60 hover:text-primary transition-colors mb-6 inline-block"

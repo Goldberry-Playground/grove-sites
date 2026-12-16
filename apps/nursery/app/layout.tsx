@@ -13,7 +13,7 @@ import {
   DEFAULT_OG_IMAGE_ALT,
 } from "../lib/site-metadata";
 import { Providers } from "./providers";
-import { resolveAnalyticsConfig } from "@grove/analytics/server";
+import { requestSignals, resolveAnalyticsConfig } from "@grove/analytics/server";
 import { CartNavLink } from "./cart-nav-link";
 import { NavLink } from "./nav-link";
 import { SupportChat } from "./support-chat";
@@ -76,10 +76,11 @@ export default async function RootLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const host = (await headers()).get("host");
+  const requestHeaders = await headers();
+  const host = requestHeaders.get("host");
   // RUM/analytics config, resolved from the container runtime env per request
   // (NOT NEXT_PUBLIC_*, which bakes at image build) and handed to the client.
-  const analyticsConfig = resolveAnalyticsConfig(process.env);
+  const analyticsConfig = resolveAnalyticsConfig(process.env, requestSignals(requestHeaders));
   const sites = siblingSitesForHost(host);
   const livechat = resolveLivechatConfig(process.env);
   return (
@@ -156,6 +157,7 @@ export default async function RootLayout({
                 email={tenantConfig.contact.email}
                 address={POSTAL_ADDRESS_LINE}
                 privacyHref="/privacy"
+                privacyChoices
                 className="text-center"
               />
               <p className="text-center">
