@@ -62,6 +62,7 @@
   --cherry: #7A2E1A;
   --cherry-deep: #4E1B0E;
   --amber: #B17839;
+  --amber-on-dark: #BF8546; /* small amber text on walnut: 4.61:1, --amber is 3.88:1 */
   --amber-deep: #8A5C26;
   --bone: #EFE6D3;
   --bone-soft: #F8F1DF;
@@ -458,7 +459,7 @@ h1 em, h2 em, h3 em {
   font-size: 11px;
   letter-spacing: 0.25em;
   text-transform: uppercase;
-  color: var(--amber);
+  color: var(--amber-on-dark);
   margin-bottom: 1.5rem;
 }
 .mn-text blockquote {
@@ -485,7 +486,7 @@ h1 em, h2 em, h3 em {
   font-size: 14px;
   letter-spacing: 0.2em;
   text-transform: uppercase;
-  color: var(--amber);
+  color: var(--amber-on-dark);
   margin-top: 1rem;
 }
 
@@ -612,7 +613,7 @@ h1 em, h2 em, h3 em {
   font-size: 11px;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: var(--walnut-light);
+  color: var(--parchment-deep);
   text-align: center;
 }
 

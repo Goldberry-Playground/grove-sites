@@ -312,7 +312,7 @@ export default async function HomePage() {
           />
         </div>
         <div>
-          <span style={{ fontFamily: "var(--font-mono)", fontSize: "11px", letterSpacing: "0.2em", color: "var(--orange)", textTransform: "uppercase" }}>
+          <span style={{ fontFamily: "var(--font-mono)", fontSize: "11px", letterSpacing: "0.2em", color: "var(--orange-on-dark)", textTransform: "uppercase" }}>
             A Note on Pollination
           </span>
           <h2>“Most fruit trees<br />are not single players.”</h2>

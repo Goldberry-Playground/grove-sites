@@ -86,7 +86,7 @@ export default async function ProductDetailPage({
             />
           )}
           {product.featured && (
-            <span className="absolute top-3 right-3 bg-accent text-white text-xs font-medium px-2 py-1 rounded">
+            <span className="absolute top-3 right-3 bg-[var(--grove-color-accent-fg)] text-white text-xs font-medium px-2 py-1 rounded">
               Featured
             </span>
           )}

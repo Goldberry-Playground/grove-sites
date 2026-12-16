@@ -2616,7 +2616,7 @@
 .grove-sticky-atc__name {
   font-family: var(--grove-font-sans);
   font-size: var(--grove-text-xs, 0.75rem);
-  color: color-mix(in srgb, var(--grove-color-ink) 60%, transparent);
+  color: color-mix(in srgb, var(--grove-color-ink) 75%, transparent);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
