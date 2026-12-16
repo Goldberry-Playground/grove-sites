@@ -94,6 +94,11 @@
      used by not-yet-lifted chrome. Promoting them to the contract would touch all
      four brands, so it is deliberately left outside the cutover scope (GOL-380). */
   --orange-deep: #A84B0F;
+  /* Orange as TEXT. --orange itself is 4.11:1 under forest-deep ink and 3.14:1 on
+     forest, so labels on an orange fill use a deeper ink (4.61:1) and small orange
+     text on a forest ground uses a lighter tint of the same hue (4.64:1). */
+  --on-orange: #0A2013;
+  --orange-on-dark: #F88442;
   --leaf-deep: #688248;
 
   --grid: var(--grove-space-grid);
@@ -477,11 +482,11 @@ h1 em, h2 em, h3 em {
   font-weight: 400;
   font-size: 1.4rem;
   white-space: nowrap;
-  color: var(--orange);
+  color: var(--orange-on-dark);
 }
 .qsearch button {
   background: var(--orange);
-  color: var(--forest-deep);
+  color: var(--on-orange);
   border: 0;
   padding: 12px 22px;
   font-family: var(--font-body);
@@ -883,7 +888,7 @@ h1 em, h2 em, h3 em {
   font-size: 11px;
   letter-spacing: 0.2em;
   text-transform: uppercase;
-  color: var(--orange);
+  color: var(--orange-on-dark);
   margin-bottom: 1rem;
   display: flex;
   align-items: center;
@@ -1045,14 +1050,14 @@ h1 em, h2 em, h3 em {
   text-transform: uppercase;
   text-decoration: none;
   background: var(--orange);
-  color: var(--forest-deep);
+  color: var(--on-orange);
   border: 2px solid var(--orange);
   transition: all 0.2s;
   cursor: pointer;
 }
 .btn:hover { background: transparent; color: var(--orange); }
 .btn-outline { background: transparent; color: var(--orange); }
-.btn-outline:hover { background: var(--orange); color: var(--forest-deep); }
+.btn-outline:hover { background: var(--orange); color: var(--on-orange); }
 .btn-forest { background: var(--forest); color: var(--parchment); border-color: var(--forest); }
 .btn-forest:hover { background: transparent; color: var(--forest); }
 /* Secondary action beside a .btn-forest (order builder, GOL-3383): forest on
