@@ -11,3 +11,5 @@ export { SocialIcon, SocialLinks, SOCIAL_LABELS, SOCIAL_THEME_VARS } from "./soc
 export type { SocialKind, SocialLink, SocialLinksProps } from "./social-links";
 export { JsonLd, organizationJsonLd, serializeJsonLd } from "./json-ld";
 export type { OrganizationJsonLdInput } from "./json-ld";
+export { AI_TRAINING_CRAWLERS, groveRobots } from "./robots";
+export type { GroveRobotsInput } from "./robots";
