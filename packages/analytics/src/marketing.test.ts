@@ -44,6 +44,9 @@ beforeEach(() => {
   vi.stubGlobal("fetch", fetchMock);
   fetchMock.mockClear();
   window.localStorage.clear();
+  for (const name of document.cookie.split(";").map((c) => c.split("=")[0].trim()).filter(Boolean)) {
+    document.cookie = `${name}=; Max-Age=0; path=/`;
+  }
   const w = window as W;
   delete w.gtag;
   delete w.fbq;
@@ -243,8 +246,10 @@ describe("marketing sinks — an eligible visitor", () => {
 
     const layer = ((window as W).dataLayer ?? []).map((a) => [...(a as IArguments)]);
     expect(layer.at(-1)).toEqual(["consent", "update", { analytics_storage: "denied" }]);
-    expect(document.cookie).not.toContain("_ga=");
-    expect(document.cookie).not.toContain("_fbp=");
+    // Assert the values are gone, not the names: happy-dom keeps an empty
+    // `_ga=` for the domain-variant expiries where a real browser drops it.
+    expect(document.cookie).not.toContain("GA1.1.111.222");
+    expect(document.cookie).not.toContain("fb.1.1700000000.42");
 
     // And nothing more is sent afterwards.
     const before = layer.length;
