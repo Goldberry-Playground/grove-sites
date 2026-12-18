@@ -46,3 +46,61 @@ export function organizationJsonLd({ name, url, logo, sameAs = [] }: Organizatio
     ...(sameAs.length > 0 ? { sameAs: [...sameAs] } : {}),
   };
 }
+
+export interface PostalAddressInput {
+  streetAddress: string;
+  addressLocality: string;
+  addressRegion: string;
+  postalCode: string;
+  addressCountry: string;
+}
+
+/**
+ * The farm's address, as on its Google Business listing and the site footers
+ * (board-approved 2026-12-16, GOL-4321). Orders are picked up here by
+ * appointment; the farm and nursery share it.
+ */
+export const GROVE_PICKUP_ADDRESS: PostalAddressInput = {
+  streetAddress: "2291 Armstrong Rd",
+  addressLocality: "Summersville",
+  addressRegion: "WV",
+  postalCode: "26651",
+  addressCountry: "US",
+};
+
+export interface LocalBusinessJsonLdInput extends OrganizationJsonLdInput {
+  /**
+   * A schema.org `LocalBusiness` subtype when one fits (the nursery is a
+   * `GardenStore`); plain `LocalBusiness` otherwise.
+   */
+  type?: "LocalBusiness" | "GardenStore";
+  address: PostalAddressInput;
+  /** US phone, any format with ten digits, e.g. `4457875140`. */
+  phone: string;
+}
+
+/** `4457875140` → `+1-445-787-5140`, the form schema.org examples use. */
+function usPhone(phone: string): string {
+  const d = phone.replace(/\D/g, "").replace(/^1(?=\d{10}$)/, "");
+  return `+1-${d.slice(0, 3)}-${d.slice(3, 6)}-${d.slice(6)}`;
+}
+
+/**
+ * `LocalBusiness` block for a site homepage: everything the `Organization`
+ * block carries, plus address and phone. Pickup is by appointment only, so
+ * the block deliberately has no `openingHours` / `openingHoursSpecification`
+ * (board ruling 2026-12-16): publishing hours would invite drop-in visits.
+ */
+export function localBusinessJsonLd({
+  type = "LocalBusiness",
+  address,
+  phone,
+  ...org
+}: LocalBusinessJsonLdInput) {
+  return {
+    ...organizationJsonLd(org),
+    "@type": type,
+    address: { "@type": "PostalAddress", ...address },
+    telephone: usPhone(phone),
+  };
+}
