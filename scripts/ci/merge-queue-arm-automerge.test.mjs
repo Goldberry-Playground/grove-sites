@@ -55,6 +55,7 @@ const pr = (over = {}) => ({
   number: 987,
   id: "PR_node",
   headRefOid: "db8b6c3a5f3bb75bdf8628900980a089907f7f0c",
+  baseRefName: "main",
   isDraft: false,
   state: "OPEN",
   reviewDecision: "APPROVED",
@@ -66,7 +67,7 @@ const pr = (over = {}) => ({
 });
 
 // Runs the real selector over a synthetic graph and returns its decisions.
-function decide(prs, { queued = [], armUnapproved = false, armProtected = false, carveoutPath = carveout } = {}) {
+function decide(prs, { queued = [], armUnapproved = false, armProtected = false, carveoutPath = carveout, branch = "main" } = {}) {
   const graph = {
     data: {
       repository: {
@@ -80,6 +81,7 @@ function decide(prs, { queued = [], armUnapproved = false, armProtected = false,
     env: {
       ...process.env,
       APP_LOGIN: APP,
+      BRANCH: branch,
       ARM_UNAPPROVED: armUnapproved ? "1" : "0",
       ARM_PROTECTED: armProtected ? "1" : "0",
       CARVEOUT: carveoutPath,
@@ -134,6 +136,22 @@ check("review decision null -> skip",
 // A draft is an explicit "not yet" from its author, and GitHub rejects the
 // mutation anyway. grove-sites #989 was draft ON PURPOSE on 2026-10-06.
 check("draft -> skip", decide([pr({ isDraft: true })]), "skip", /draft/);
+
+// Stacked PR: its base is another PR's branch, so GitHub refuses auto-merge.
+// grove-odoo-modules #490 failed every sweep for four hours on 2026-12-18.
+check("stacked PR -> skip",
+  decide([pr({ number: 490, baseRefName: "gol2952-bundle-swap-policy" })]), "skip", /stacked: targets gol2952-bundle-swap-policy, not main/);
+check("stacked PR still skipped with ARM_UNAPPROVED=1",
+  decide([pr({ baseRefName: "feature", reviewDecision: null })], { armUnapproved: true }), "skip", /stacked/);
+check("base is compared with BRANCH, not a literal main",
+  decide([pr({ baseRefName: "master" })], { branch: "master" }), "arm");
+// The selector can only see the base if the query asks for it.
+if (/^PR_FIELDS='[^']*\bbaseRefName\b/m.test(src.join("\n"))) {
+  console.log("  ok   GraphQL query requests baseRefName");
+} else {
+  failures++;
+  console.error("  FAIL GraphQL query does not request baseRefName; every PR would be skipped as stacked");
+}
 
 check("closed -> skip", decide([pr({ state: "CLOSED" })]), "skip", /not open/);
 
