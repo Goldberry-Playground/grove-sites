@@ -5,8 +5,17 @@ import { useEffect } from "react";
 import { emit, pageview } from "./sinks";
 
 export { AnalyticsProvider } from "./provider";
-export { trackAddToCart, trackBeginCheckout, trackCheckoutError, trackPurchase } from "./events";
-export type { AnalyticsConfig, AnalyticsProps, AnalyticsSink } from "./types";
+export {
+  trackAddToCart,
+  trackBeginCheckout,
+  trackCheckoutError,
+  trackGenerateLead,
+  trackPurchase,
+  trackViewItem,
+} from "./events";
+export { readMarketingIds, type MarketingIds } from "./identifiers";
+export { PRIVACY_CHOICE_EVENT, PRIVACY_CHOICE_KEY } from "./consent";
+export type { AnalyticsConfig, AnalyticsItem, AnalyticsProps, AnalyticsSink } from "./types";
 
 /**
  * Track a page view imperatively. Most pages don't need this —

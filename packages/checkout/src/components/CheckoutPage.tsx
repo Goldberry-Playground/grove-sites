@@ -345,7 +345,11 @@ export function CheckoutPage({
 
   async function createSession(order: GroveCheckoutOrder) {
     const totalQuantity = items.reduce((n, it) => n + it.quantity, 0);
-    trackBeginCheckout({ itemCount: totalQuantity, subtotal });
+    trackBeginCheckout({
+      itemCount: totalQuantity,
+      subtotal,
+      items: items.map((i) => ({ id: String(i.variantId), name: i.name, price: i.price, quantity: i.quantity })),
+    });
 
     const origin = window.location.origin;
     let response: Response;

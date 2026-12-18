@@ -22,11 +22,11 @@ describe("<PrivacyNotice /> (GOL-3456)", () => {
 
   it("renders every section the draft has, with an on-page contents nav", () => {
     render(<PrivacyNotice brandName="Goldberry Grove Farm" />);
-    for (const h of ["What we collect", "Why we use it", "Who helps us", "Your choices", "Children", "Changes", "Contact us"]) {
+    for (const h of ["What we collect", "Why we use it", "Analytics and ads", "Who helps us", "Your choices", "Children", "Changes", "Contact us"]) {
       expect(screen.getByRole("heading", { level: 2, name: h })).toBeDefined();
     }
     expect(screen.getByRole("navigation", { name: "On this page" })).toBeDefined();
-    expect(screen.getByText(/Last updated:/).textContent).toContain("December 2026");
+    expect(screen.getByText(/Last updated:/).textContent).toContain("January 2027");
   });
 
   it("discloses the visit-measurement cookie the RUM SDK sets (GOL-2331)", () => {
@@ -36,6 +36,26 @@ describe("<PrivacyNotice /> (GOL-3456)", () => {
     expect(cookies).toContain("to measure visits");
     expect(cookies).toContain("lasts up to a year");
     expect(cookies).toContain("Do Not Track");
+  });
+
+  it("carries the analytics and ads statements Josh approved on GOL-4074 (GOL-4080)", () => {
+    render(<PrivacyNotice brandName="At The Grove Nursery" />);
+    const section = screen.getByRole("heading", { level: 2, name: "Analytics and ads" }).closest("section");
+    const text = (section?.textContent ?? "").replace(/\s+/g, " ");
+    expect(text).toContain("We use Google Analytics to count visits and see which pages and posts are useful. It sets cookies.");
+    expect(text).toContain(
+      "On sites where we run it, we use the Meta Pixel so we can measure and show our ads on Facebook and Instagram. It sets cookies and shares your browsing on our site with Meta.",
+    );
+    expect(text).toContain(
+      "When you place an order we tell Google and Meta that an order happened and its total. We do not send your name, email, address or what you paid with.",
+    );
+    expect(text).toContain("Global Privacy Control or Do-Not-Track setting, which we honor automatically.");
+    // No sentence elsewhere may still deny advertising trackers.
+    render(<PrivacyNotice brandName="Gather at the Grove" />);
+    expect(document.body.textContent).not.toContain("use advertising trackers");
+    const helpers = screen.getAllByRole("heading", { level: 2, name: "Who helps us" })[0].closest("section");
+    expect(helpers?.textContent).toContain("Google Analytics");
+    expect(helpers?.textContent).toContain("Meta");
   });
 
   it("honours the no-em-dash rule in everything a customer reads (GOL-589)", () => {

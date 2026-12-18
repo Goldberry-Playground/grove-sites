@@ -16,6 +16,15 @@ const fetchMock = vi.fn<(url: string, init?: RequestInit) => Promise<Response>>(
   Promise.resolve(new Response(null, { status: 202 })),
 );
 
+const NO_MARKETING: AnalyticsConfig["marketing"] = {
+  enabled: false,
+  ga4MeasurementId: "",
+  metaPixelId: "",
+  region: "ineligible",
+  regionEndpoint: "/api/privacy/region",
+  debug: false,
+};
+
 function ooConfig(over: Partial<AnalyticsConfig> = {}): AnalyticsConfig {
   return {
     enabled: true,
@@ -31,6 +40,7 @@ function ooConfig(over: Partial<AnalyticsConfig> = {}): AnalyticsConfig {
       insecureHTTP: false,
     },
     plausible: { enabled: false, host: "", domain: "" },
+    marketing: NO_MARKETING,
     ...over,
   };
 }
@@ -50,6 +60,7 @@ function plausibleConfig(): AnalyticsConfig {
       insecureHTTP: false,
     },
     plausible: { enabled: true, host: "https://plausible.example.com", domain: "atthegrovenursery.com" },
+    marketing: NO_MARKETING,
   };
 }
 
@@ -129,5 +140,17 @@ describe("startAnalytics — active when configured", () => {
     sinks.startAnalytics(ooConfig());
     sinks.startAnalytics(ooConfig());
     await vi.waitFor(() => expect(rumInit).toHaveBeenCalledTimes(1));
+  });
+});
+
+describe("pageview", () => {
+  it("counts one view per route change, not per effect run", async () => {
+    const sinks = await freshSinks();
+    sinks.startAnalytics(plausibleConfig());
+    sinks.pageview("/shop");
+    sinks.pageview("/shop"); // StrictMode re-runs the mount effect
+    sinks.pageview("/shop/29");
+    sinks.pageview("/shop");
+    expect(fetchMock).toHaveBeenCalledTimes(3);
   });
 });

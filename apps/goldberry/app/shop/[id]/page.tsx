@@ -9,7 +9,7 @@ import { isDataUri } from "../../../lib/is-data-uri";
 import { sanitizeGuideHtml } from "../../../lib/sanitize";
 import { GuideBlock } from "./guide-block";
 import { VariantPicker } from "./variant-picker";
-import { StickyAddToCartBar } from "@grove/checkout";
+import { StickyAddToCartBar, ViewItemTracker } from "@grove/checkout";
 
 export const dynamic = "force-dynamic";
 
@@ -69,6 +69,11 @@ export default async function ProductDetailPage({
 
   return (
     <div className="mx-auto max-w-6xl px-6 py-12">
+      <ViewItemTracker
+        variantId={product.variants.length > 0 ? product.variants[0].id : product.id}
+        name={product.name}
+        price={product.variants.length > 0 ? product.variants[0].price : product.price}
+      />
       <Link
         href="/shop"
         className="text-sm text-foreground/60 hover:text-primary transition-colors mb-6 inline-flex items-center gap-1.5"

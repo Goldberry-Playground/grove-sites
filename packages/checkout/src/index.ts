@@ -13,6 +13,7 @@ export {
   cartStorageKey,
 } from "./cart-reducer";
 export { CartNavLink } from "./components/CartNavLink";
+export { ViewItemTracker } from "./components/ViewItemTracker";
 export { AddToCartButton } from "./components/AddToCartButton";
 export { MiniCartDrawer } from "./components/MiniCartDrawer";
 export { StickyAddToCartBar } from "./components/StickyAddToCartBar";

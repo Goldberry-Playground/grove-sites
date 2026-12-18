@@ -36,6 +36,7 @@ export {
   GROVE_PRIVACY_PHONE,
   type PrivacyNoticeProps,
 } from "./PrivacyNotice";
+export { PrivacyChoices, type PrivacyChoicesProps } from "./PrivacyChoices";
 export { JournalProductEmbed, type JournalProductEmbedProps } from "./JournalProductEmbed";
 
 // One-CTA-per-page arbitration (GOL-2178): footer newsletter suppresses itself

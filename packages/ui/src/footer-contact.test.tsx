@@ -23,4 +23,9 @@ describe("<FooterContact /> address + privacy link (GOL-3456)", () => {
     expect(screen.queryByRole("link", { name: "Privacy notice" })).toBeNull();
     expect(screen.queryByText(/Armstrong/)).toBeNull();
   });
+
+  it("adds the Privacy choices link beside the notice when asked (GOL-4080)", () => {
+    render(<FooterContact phone="4457875140" privacyHref="/privacy" privacyChoices />);
+    expect(screen.getByRole("button", { name: "Privacy choices" })).toBeDefined();
+  });
 });

@@ -6,7 +6,7 @@ import { SiblingStrip } from "@grove/ui-kit";
 import { tenantConfig } from "../tenant.config";
 import { SITE_OPEN_GRAPH, SITE_TWITTER, SITE_URL } from "../lib/site-metadata";
 import { Providers } from "./providers";
-import { resolveAnalyticsConfig } from "@grove/analytics/server";
+import { requestSignals, resolveAnalyticsConfig } from "@grove/analytics/server";
 import { CartNavLink } from "./cart-nav-link";
 import { NavLink } from "./nav-link";
 import "./globals.css";
@@ -30,10 +30,11 @@ export default async function RootLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const host = (await headers()).get("host");
+  const requestHeaders = await headers();
+  const host = requestHeaders.get("host");
   // RUM/analytics config, resolved from the container runtime env per request
   // (NOT NEXT_PUBLIC_*, which bakes at image build) and handed to the client.
-  const analyticsConfig = resolveAnalyticsConfig(process.env);
+  const analyticsConfig = resolveAnalyticsConfig(process.env, requestSignals(requestHeaders));
   const sites = siblingSitesForHost(host);
   return (
     // Fonts are self-hosted via next/font (@grove/ui/fonts/editorial); the old render-blocking
@@ -102,6 +103,9 @@ export default async function RootLayout({
                 <FooterContact
                   phone={tenantConfig.contact.phone}
                   email={tenantConfig.contact.email}
+                  // /privacy itself ships with GOL-4321 (it 404s on main today).
+                  privacyHref="/privacy"
+                  privacyChoices
                   className="footer-contact"
                 />
               </div>

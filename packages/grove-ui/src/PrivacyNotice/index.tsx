@@ -5,6 +5,11 @@
  * em dashes, nothing exaggerated. Not legal advice; a lawyer pass before launch
  * is cheap insurance (analytics line, future state-law thresholds).
  *
+ * GOL-4080 adds "Analytics and ads": the five statements Josh approved on
+ * GOL-4074 (2026-12-16) for Google Analytics and the Meta Pixel, rendered as
+ * written, plus the matching edits to "When you browse", "Who helps us" and
+ * the cookies line so no sentence contradicts them.
+ *
  * Server-safe: no hooks, no browser APIs, plain anchors (every link is an
  * in-page anchor or a mailto/tel), so it renders in a Server Component and in
  * Claude Design alike.
@@ -47,7 +52,7 @@ const joinNames = (names: readonly string[]) =>
 
 export function PrivacyNotice({
   brandName,
-  lastUpdated = "December 2026",
+  lastUpdated = "January 2027",
   className = "",
 }: PrivacyNoticeProps) {
   const others = GROVE_BRAND_NAMES.filter((n) => n !== brandName);
@@ -67,6 +72,7 @@ export function PrivacyNotice({
       <nav className="grove-privacy__toc" aria-label="On this page">
         <a href="#what-we-collect">What we collect</a>
         <a href="#why-we-use-it">Why we use it</a>
+        <a href="#analytics-and-ads">Analytics and ads</a>
         <a href="#who-helps-us">Who helps us</a>
         <a href="#your-choices">Your choices</a>
         <a href="#children">Children</a>
@@ -95,8 +101,9 @@ export function PrivacyNotice({
             <strong>When you browse:</strong> basic visit data such as pages viewed, buttons
             clicked, rough location from your IP address, browser type, and page load speed. We
             use it to see
-            what&apos;s working and to fix slow or broken pages. We don&apos;t use advertising
-            trackers and we don&apos;t sell this data.
+            what&apos;s working and to fix slow or broken pages. We don&apos;t sell this data.
+            Google Analytics and the Meta Pixel are covered under{" "}
+            <a href="#analytics-and-ads">Analytics and ads</a>.
           </li>
         </ul>
       </section>
@@ -116,9 +123,35 @@ export function PrivacyNotice({
           <li>To keep the sites working and secure.</li>
         </ul>
         <p>
-          We don&apos;t sell or rent your information, and we don&apos;t share it with anyone
-          for their own marketing.
+          We don&apos;t sell or rent your information. Apart from the Google and Meta tools
+          described under <a href="#analytics-and-ads">Analytics and ads</a>, we don&apos;t
+          share it with anyone for their own marketing.
         </p>
+      </section>
+
+      <section id="analytics-and-ads" className="grove-privacy__section">
+        <h2>Analytics and ads</h2>
+        <p>These only run for visitors in the United States.</p>
+        <ul>
+          <li>
+            We use Google Analytics to count visits and see which pages and posts are useful. It
+            sets cookies.
+          </li>
+          <li>
+            On sites where we run it, we use the Meta Pixel so we can measure and show our ads on
+            Facebook and Instagram. It sets cookies and shares your browsing on our site with
+            Meta.
+          </li>
+          <li>
+            When you place an order we tell Google and Meta that an order happened and its total.
+            We do not send your name, email, address or what you paid with.
+          </li>
+          <li>
+            How to turn it off: the Privacy choices link at the bottom of every page, or your
+            browser&apos;s Global Privacy Control or Do-Not-Track setting, which we honor
+            automatically.
+          </li>
+        </ul>
       </section>
 
       <section id="who-helps-us" className="grove-privacy__section">
@@ -148,6 +181,13 @@ export function PrivacyNotice({
           <li>
             <strong>Google Workspace</strong> carries our everyday email with you.
           </li>
+          <li>
+            <strong>Google Analytics</strong> counts visits to our sites.
+          </li>
+          <li>
+            <strong>Meta</strong> (Facebook and Instagram) measures our ads, on sites where we
+            run the Meta Pixel.
+          </li>
         </ul>
         <p>
           Our customer and subscriber records live in our own system (Odoo), which we run
@@ -173,8 +213,10 @@ export function PrivacyNotice({
             checkout. Some of our sites also set one cookie of our own to measure visits. It
             holds a random ID, lasts up to a year, and lets us tell a returning browser from a
             new one. It doesn&apos;t hold your name or email, and we don&apos;t use it for
-            advertising. If your browser sends a Do Not Track signal, we don&apos;t set it. You
-            can block cookies in your browser, but checkout won&apos;t work without the cart and
+            advertising. If your browser sends a Do Not Track signal, we don&apos;t set it. Google
+            Analytics and the Meta Pixel set their own cookies, as described under{" "}
+            <a href="#analytics-and-ads">Analytics and ads</a>; you can turn them off with the
+            Privacy choices link. You can block cookies in your browser, but checkout won&apos;t work without the cart and
             checkout ones.
           </li>
         </ul>
