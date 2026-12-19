@@ -170,6 +170,12 @@ export function normalizeProductListItem(raw: ApiProductListItem): Product {
     // 19.0.1.63.0 omits it, and prod has zero mrp.bom either way (GOL-2949).
     shipsAllGreenStates: raw.ships_all_green_states ?? false,
     consultBuilt: raw.consult_built ?? false,
+    // Declared bundle composition (GOL-2952 / GOL-4349). Empty on non-bundles
+    // and on a build that predates the field, which keeps today's behaviour.
+    bundleComponents: (raw.bundle_components ?? []).map((c) => ({
+      name: c.name ?? "",
+      botanicalName: c.botanical_name ?? "",
+    })),
     // Printify merch (GOL-3315). Default in_house / null so mocks and a build
     // that predates the field keep today's in-house behaviour.
     fulfillmentRoute: raw.fulfillment_route ?? "in_house",
@@ -253,6 +259,12 @@ export function normalizeProductDetail(raw: ApiProductDetail): Product {
     // 19.0.1.63.0 omits it, and prod has zero mrp.bom either way (GOL-2949).
     shipsAllGreenStates: raw.ships_all_green_states ?? false,
     consultBuilt: raw.consult_built ?? false,
+    // Declared bundle composition (GOL-2952 / GOL-4349). Empty on non-bundles
+    // and on a build that predates the field, which keeps today's behaviour.
+    bundleComponents: (raw.bundle_components ?? []).map((c) => ({
+      name: c.name ?? "",
+      botanicalName: c.botanical_name ?? "",
+    })),
     // Printify merch (GOL-3315); same defaults as the list normalizer.
     fulfillmentRoute: raw.fulfillment_route ?? "in_house",
     leadTime: raw.lead_time || null,

@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useMemo, useState } from "react";
 import type {
+  BundleComponent,
   GrowingFacts,
   ShipWave,
   ShippingTier,
@@ -191,6 +192,13 @@ export interface ProductViewProps {
    * blanket "we can't confirm this" (GOL-3028).
    */
   consultBuilt?: boolean;
+  /**
+   * Declared bundle composition (Odoo `grove_bundle_component_ids`, GOL-2952).
+   * Checkout's gate step `2b-ia` judges a declared bundle by these components,
+   * so the verdict here does too: a refused component stops the quote on every
+   * Format card, an approved swap keeps it (GOL-4349).
+   */
+  bundleComponents?: BundleComponent[];
 }
 
 /**
@@ -219,6 +227,7 @@ export function ProductView({
   complianceExempt,
   shipsAllGreenStates,
   consultBuilt,
+  bundleComponents,
 }: ProductViewProps) {
   // Is a resolved variant farm-pickup-only? The product-level override
   // (`pickupOnly`, GOL-2587 P1) wins over the tier, so a Bareroot variant on a
@@ -418,6 +427,7 @@ export function ProductView({
         complianceExempt,
         shipsAllGreenStates,
         consultBuilt,
+        bundleComponents,
         state: shipState,
         compliance: complianceMap,
         substitutes: complianceSubstitutes,
@@ -427,6 +437,7 @@ export function ProductView({
       complianceExempt,
       shipsAllGreenStates,
       consultBuilt,
+      bundleComponents,
       shipState,
       complianceMap,
       complianceSubstitutes,
@@ -959,6 +970,7 @@ export function ProductView({
               complianceExempt={complianceExempt}
               shipsAllGreenStates={shipsAllGreenStates}
               consultBuilt={consultBuilt}
+              bundleComponents={bundleComponents}
             />
           )}
 

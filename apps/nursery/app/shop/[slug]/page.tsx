@@ -386,6 +386,9 @@ export default async function ShopSegmentPage({
         // for FL/IN/OH/WI, so the estimator discloses the per-state constraint
         // instead of the old blanket "we can't confirm this mix".
         consultBuilt={product.consultBuilt}
+        // Declared bundle composition (GOL-2952 / GOL-4349): the PDP judges a
+        // declared bundle by its components, exactly like checkout's `2b-ia`.
+        bundleComponents={product.bundleComponents}
         shippingRates={shippingRates}
         shippingFeed={shippingFeed}
         shippingZoneMap={shippingZoneMap}
