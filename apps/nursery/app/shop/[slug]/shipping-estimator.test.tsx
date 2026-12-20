@@ -53,12 +53,14 @@ describe("ShippingEstimator — eligibility branches", () => {
     expect(panel.textContent).not.toMatch(/Not cleared/);
   });
 
-  it("green + carved out: names the restriction and the swap, and quotes NOTHING", () => {
+  it("green + carved out: names the restriction, and quotes NOTHING", () => {
     // Prod template 22 (Chestnut Grove), the exact payload that was lying.
     const panel = at("FL", { botanicalName: "Castanea spp." });
     expect(panel.textContent).toMatch(/Not cleared for Florida/);
     expect(panel.textContent).toMatch(/restricts chestnut/);
-    expect(panel.textContent).toMatch(/Shagbark Hickory/);
+    // Chestnut -> hickory is held, not approved (GOL-2952): no swap is offered.
+    expect(panel.textContent).not.toMatch(/Shagbark Hickory/);
+    expect(panel.textContent).toMatch(/suggest something that clears/);
     // The two things that must never appear with a block: a dollar figure, and
     // the rate disclaimer that frames one. The body DOES still say "We ship to
     // Florida, but …" on purpose — the state is fine, the item is not, and
@@ -394,5 +396,53 @@ describe("ShippingEstimator — ids", () => {
     expect(selects).toHaveLength(2);
     expect(new Set(selects.map((s) => s.id)).size).toBe(2);
     expect(document.querySelectorAll('[id^="ship-est"]')).toHaveLength(0);
+  });
+});
+
+describe("ShippingEstimator — declared bundle components (GOL-4349)", () => {
+  const chestnutMix = [
+    { name: "American Chestnut", botanicalName: "Castanea dentata" },
+    { name: "PawPaw", botanicalName: "Asimina triloba" },
+  ];
+  const dogwoodMix = [
+    { name: "Flowering Dogwood", botanicalName: "Cornus florida" },
+    { name: "PawPaw", botanicalName: "Asimina triloba" },
+  ];
+
+  it("names the refused component, quotes nothing, and offers a next action", () => {
+    const panel = at("FL", { botanicalName: "Bundle: Chestnut Grove", bundleComponents: chestnutMix });
+    const notice = screen.getByTestId("bundle-refused-notice");
+    expect(notice.textContent).toMatch(/Not cleared for Florida/);
+    expect(notice.textContent).toMatch(/restricts chestnut/);
+    expect(notice.textContent).toMatch(/American Chestnut/);
+    expect(notice.textContent).not.toMatch(/PawPaw/);
+    expect(notice.textContent).toMatch(/won’t send something different without asking/);
+    expect(panel.textContent).not.toMatch(DOLLARS);
+    expect(screen.getByRole("button", { name: /ask us/i })).toBeTruthy();
+    cleanup();
+  });
+
+  it("an approved swap keeps the rate and says what changes", () => {
+    const panel = at("FL", { bundleComponents: dogwoodMix });
+    expect(panel.textContent).toMatch(/We ship to Florida/);
+    expect(panel.textContent).toMatch(DOLLARS);
+    const swap = screen.getByTestId("bundle-swap-notice");
+    expect(swap.textContent).toMatch(/Florida restricts dogwood/);
+    expect(swap.textContent).toMatch(/Flowering Dogwood ships as Serviceberry/);
+    expect(screen.queryByTestId("bundle-refused-notice")).toBeNull();
+    cleanup();
+  });
+
+  it("no swap note where nothing is restricted", () => {
+    at("WV", { bundleComponents: dogwoodMix });
+    expect(screen.queryByTestId("bundle-swap-notice")).toBeNull();
+    cleanup();
+  });
+
+  it("no components means no change: the pickup-only and consult paths are untouched", () => {
+    const panel = at("FL", { botanicalName: null, consultBuilt: true, bundleComponents: [] });
+    expect(panel.textContent).not.toMatch(/Not cleared/);
+    expect(screen.queryByTestId("bundle-refused-notice")).toBeNull();
+    cleanup();
   });
 });

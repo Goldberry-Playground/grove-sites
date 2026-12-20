@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useMemo } from "react";
-import type { ShippingTier, ShippingRateFeed } from "@grove/odoo-client";
+import type { BundleComponent, ShippingTier, ShippingRateFeed } from "@grove/odoo-client";
 import { CaptureForm, REQUEST_CONSENT_TEXT } from "@grove/ui-kit";
 import {
   GREEN_STATE_COUNT,
@@ -17,6 +17,7 @@ import {
   type ZoneMap,
 } from "../../../lib/shipping-estimate";
 import {
+  type BundleSwap,
   consultMixOutlook,
   evaluateCompliance,
   resolveCompliance,
@@ -96,6 +97,29 @@ export interface ShippingEstimatorProps {
    * (GOL-3028). Optional: absent keeps the pre-GOL-3019 cautious branch.
    */
   consultBuilt?: boolean;
+  /**
+   * Declared bundle composition (Odoo `grove_bundle_component_ids`, GOL-2952).
+   * Checkout judges a declared bundle by these components' own taxa, so the
+   * panel does too (GOL-4349): it names a component the destination refuses,
+   * or the approved swap checkout will make. Optional: absent/empty on every
+   * non-bundle and on payloads that predate the field.
+   */
+  bundleComponents?: BundleComponent[];
+}
+
+/** "Flowering Dogwood becomes Serviceberry" lines for the swap note. */
+function swapSentence(swaps: BundleSwap[], stateName: string): string {
+  const parts = swaps.map(
+    (s) => `${s.componentName} ships as ${s.substitute.label} (${s.substitute.botanical})`,
+  );
+  const list =
+    parts.length <= 1
+      ? parts.join("")
+      : `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]}`;
+  const taxa = [...new Set(swaps.map((s) => s.taxonLabel))];
+  const taxaList =
+    taxa.length <= 1 ? taxa.join("") : `${taxa.slice(0, -1).join(", ")} and ${taxa[taxa.length - 1]}`;
+  return `${stateName} restricts ${taxaList}, so in your box ${list}. Everything else ships as listed.`;
 }
 
 /**
@@ -144,6 +168,7 @@ export function ShippingEstimator({
   complianceExempt,
   shipsAllGreenStates,
   consultBuilt,
+  bundleComponents,
 }: ShippingEstimatorProps) {
   // Per-instance ids for the section label and the state select: a hard-coded
   // "ship-est-label" was duplicated in the PDP DOM (the GOL-3451 pattern),
@@ -189,6 +214,7 @@ export function ShippingEstimator({
         complianceExempt,
         shipsAllGreenStates,
         consultBuilt,
+        bundleComponents,
         state,
         compliance,
         substitutes,
@@ -198,6 +224,7 @@ export function ShippingEstimator({
       complianceExempt,
       shipsAllGreenStates,
       consultBuilt,
+      bundleComponents,
       state,
       compliance,
       substitutes,
@@ -385,6 +412,23 @@ export function ShippingEstimator({
                 ))}
               </ul>
             )}
+            {/* Declared-bundle swap (GOL-2952 / GOL-4349). The order ships and
+                the rate above stands, but the box is not exactly what the
+                listing shows, so we say which plant changes and why BEFORE the
+                shopper pays, from the same approved-swap map checkout packs
+                from. Words carry it (a "Swap" chip plus a full sentence), never
+                colour alone. */}
+            {verdict.kind === "clear" && verdict.swaps && verdict.swaps.length > 0 && (
+              <p
+                data-testid="bundle-swap-notice"
+                className="mt-2 rounded border border-primary/20 bg-secondary/10 px-2.5 py-2 text-xs text-foreground"
+              >
+                <span className="mr-1.5 rounded-full border border-primary/25 bg-white px-1.5 py-px text-[0.65rem] font-semibold align-middle text-foreground">
+                  Swap
+                </span>
+                {swapSentence(verdict.swaps, stateName)}
+              </p>
+            )}
             {/* `text-ink-soft`, not `text-foreground/55`: the line carries
                 pricing terms, not decoration, and /55 measured 3.48:1 on this
                 panel at 12px, under the 4.5:1 AA floor. Handling is inside the
@@ -431,8 +475,13 @@ export function ShippingEstimator({
 
         {state !== "" &&
           eligible &&
-          (verdict.kind === "restricted" || verdict.kind === "unconfirmed") && (
-          <div className="rounded border border-accent/30 bg-accent/5 p-3">
+          (verdict.kind === "restricted" ||
+            verdict.kind === "unconfirmed" ||
+            verdict.kind === "bundle-refused") && (
+          <div
+            data-testid={verdict.kind === "bundle-refused" ? "bundle-refused-notice" : undefined}
+            className="rounded border border-accent/30 bg-accent/5 p-3"
+          >
             <p className="flex items-start gap-1.5 text-sm font-medium text-foreground">
               {/* Full-opacity accent border, not /70: measured 2.27:1 against the
                   panel tint, under the 3:1 non-text UI guideline. Decorative and
@@ -445,11 +494,36 @@ export function ShippingEstimator({
               >
                 !
               </span>
-              {verdict.kind === "restricted"
+              {verdict.kind === "restricted" || verdict.kind === "bundle-refused"
                 ? `Not cleared for ${stateName}`
                 : `We can’t confirm this one for ${stateName}`}
             </p>
-            {verdict.kind === "restricted" ? (
+            {verdict.kind === "bundle-refused" ? (
+              // Declared bundle, a component with no approved swap (GOL-4349).
+              // Same answer checkout's 400 gives, said before the shopper tries:
+              // name the plant, name the reason, and say plainly that we do not
+              // swap it silently (the live policy for chestnut and plum/peach,
+              // Josh 2026-12-18). Renders whatever the feed and the declared
+              // components say; no taxon is hard-coded here.
+              <div className="mt-1.5 space-y-1.5 text-xs text-foreground/70">
+                <p>
+                  We ship to {stateName}, but it restricts{" "}
+                  {[...new Set(verdict.blocked.map((b) => b.taxonLabel))].join(" and ")} for
+                  plant-health reasons, and this bundle includes:
+                </p>
+                <ul className="list-disc space-y-0.5 pl-5 text-foreground">
+                  {verdict.blocked.map((b) => (
+                    <li key={`${b.componentName}-${b.taxonKey}`}>{b.componentName}</li>
+                  ))}
+                </ul>
+                <p>
+                  We don’t have an approved swap for {verdict.blocked.length > 1 ? "these" : "it"}, and we
+                  won’t send something different without asking, so this bundle can’t travel
+                  there as listed. Pick it up free at the farm, or ask us below and we’ll suggest
+                  a mix that clears.
+                </p>
+              </div>
+            ) : verdict.kind === "restricted" ? (
               <p className="mt-1.5 text-xs text-foreground/70">
                 We ship to {stateName}, but it restricts {verdict.taxonLabel} for
                 plant-health reasons, so this one can’t travel there.
@@ -480,16 +554,20 @@ export function ShippingEstimator({
                 label={
                   verdict.kind === "restricted"
                     ? `nursery-carveout-${state}-${verdict.taxonKey}`
-                    : `nursery-unconfirmed-${state}`
+                    : verdict.kind === "bundle-refused"
+                      ? `nursery-bundle-carveout-${state}-${verdict.blocked
+                          .map((b) => b.taxonKey.replace(/\s+/g, "-"))
+                          .join("-")}`
+                      : `nursery-unconfirmed-${state}`
                 }
                 interests={["nursery", "compliance-swap"]}
                 heading={
-                  verdict.kind === "restricted"
+                  verdict.kind === "restricted" || verdict.kind === "bundle-refused"
                     ? `Ask us about shipping to ${stateName}`
                     : `Ask us about ${stateName}`
                 }
                 description={
-                  verdict.kind === "restricted"
+                  verdict.kind === "restricted" || verdict.kind === "bundle-refused"
                     ? "Leave your email and we’ll come back with what we can ship to you."
                     : "Leave your email and we’ll check this one for your state and come back to you."
                 }

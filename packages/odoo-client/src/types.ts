@@ -165,6 +165,16 @@ export interface ApiProductListItem {
    */
   consult_built?: boolean;
   /**
+   * Declared bundle composition (Odoo `grove_bundle_component_ids`, GOL-2952
+   * item 1 / grove-odoo-modules PR #490): one row per component template, its
+   * own name and its OWN declared botanical. When non-empty, checkout evaluates
+   * and substitutes the bundle from these taxa (gate step `2b-ia`), not from the
+   * bundle's display-only botanical, so the PDP compliance notice must read the
+   * same list (GOL-4349). Absent on a build that does not serialize it yet, and
+   * empty on every non-bundle: both behave exactly as before.
+   */
+  bundle_components?: ApiBundleComponent[];
+  /**
    * Who prints and ships this product (gom printify spec §4, GOL-3315):
    * `"printify"` for print-on-demand merch, `"in_house"` for everything the
    * farm or nursery packs itself. Absent on older pins = in_house.
@@ -621,6 +631,19 @@ export type ShippableMode = "bareroot-preorder" | "bareroot-in-window" | "peat-a
  * served from the same module globals, so it can never disagree with the charge
  * within a running instance. `zone_by_state` is the authoritative 21-state green
  * list the frontend eligibility gate must stay in lockstep with. */
+/** Camel-cased {@link ApiBundleComponent}. */
+export interface BundleComponent {
+  name: string;
+  botanicalName: string;
+}
+
+/** One declared component of a bundle (`grove_bundle_component_ids`, GOL-2952). */
+export interface ApiBundleComponent {
+  name: string;
+  /** The component template's own `grove_botanical_name`; "" when unset. */
+  botanical_name: string;
+}
+
 /** One plant-health carve-out rule from the feed's `compliance.carve_outs`
  * (grove_headless `plant_compliance.CARVE_OUTS`, GOL-2132). `"block"` = the
  * taxon may NOT ship to any of `states`; `"allow"` = it may ship ONLY to those.
@@ -652,6 +675,9 @@ export interface ShippingTaxonSubstitute {
   botanical: string;
   label: string;
   native: boolean;
+  /** Stock must be DECLARED this exact taxon to satisfy the swap (GOL-4330,
+   *  `Morus rubra`). Emitted only when true. */
+  require_declared?: boolean;
 }
 
 /** The `bundle_substitution` block of the schema-2 feed
@@ -660,7 +686,12 @@ export interface ShippingTaxonSubstitute {
  * taxa are blocked where. Optional for the same reason. */
 export interface ShippingSubstitutionFeed {
   schema: number;
-  substitutes: Record<string, ShippingTaxonSubstitute>;
+  /** Keyed by taxon at genus OR genus+species resolution (`"cornus"`,
+   *  `"morus alba"`), species key first. Only BOARD-APPROVED swaps are published
+   *  (GOL-2952): a single-candidate swap is an object, a multi-candidate swap an
+   *  ORDERED list where the first candidate that itself clears the destination
+   *  ships (GOL-4330 / GOL-2975 AC#3). */
+  substitutes: Record<string, ShippingTaxonSubstitute | ShippingTaxonSubstitute[]>;
 }
 
 export interface ShippingRateFeed {
@@ -968,6 +999,15 @@ export interface Product {
    * (GOL-3028). Defaults to false in the normalizer.
    */
   consultBuilt?: boolean;
+  /**
+   * Declared bundle composition (GOL-2952 item 1): the plants a bundle is made
+   * of, each with its own botanical. Checkout's gate step `2b-ia` evaluates a
+   * bundle from THESE taxa (refusing when a restricted one has no board-approved
+   * swap, swapping when one does), so the PDP notice reads the same list
+   * (GOL-4349). Empty for every non-bundle and on payloads that predate the
+   * field. Defaults to `[]` in the normalizer.
+   */
+  bundleComponents?: BundleComponent[];
   /**
    * `"printify"` = printed and shipped by Printify (GOL-3315): the farm shop
    * shows a Color/Size picker and the printed-to-order line, and skips every

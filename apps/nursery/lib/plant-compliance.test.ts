@@ -12,6 +12,8 @@ import {
   resolveCompliance,
   resolveSubstitutes,
   ruleFor,
+  substituteFor,
+  type SubstituteMap,
 } from "./plant-compliance";
 import { SNAPSHOT_ZONE_MAP } from "./shipping-estimate";
 
@@ -93,13 +95,24 @@ describe("evaluateCompliance", () => {
     );
   });
 
-  it("restricts a declared chestnut into Florida and names the swap", () => {
+  it("restricts a declared chestnut into Florida and offers NO swap (held, GOL-2952)", () => {
+    // Chestnut -> hickory is designed but not board-approved (Josh 2026-12-18),
+    // so the PDP must not advertise it.
     const v = evaluateCompliance({ ...base, state: "FL", botanicalName: "Castanea spp." });
     expect(v).toMatchObject({
       kind: "restricted",
       taxonKey: "castanea",
       taxonLabel: "chestnut",
-      substitute: { label: "Shagbark Hickory", botanical: "Carya ovata" },
+      substitute: null,
+    });
+  });
+
+  it("offers the approved species-keyed swap: white mulberry into Indiana", () => {
+    const v = evaluateCompliance({ ...base, state: "IN", botanicalName: "Morus alba" });
+    expect(v).toMatchObject({
+      kind: "restricted",
+      taxonKey: "morus alba",
+      substitute: { label: "Red Mulberry", botanical: "Morus rubra" },
     });
   });
 
@@ -242,7 +255,7 @@ describe("feed resolution", () => {
 
   it("prefers the live feed over the baked snapshot", () => {
     expect(resolveCompliance(feed).regulatedStates).toEqual(["ME"]);
-    expect(resolveSubstitutes(feed).quercus.label).toBe("Red Maple");
+    expect(resolveSubstitutes(feed).quercus).toMatchObject({ label: "Red Maple" });
     // The feed is authoritative, so a snapshot-only taxon must NOT leak through.
     expect(resolveCompliance(feed).carveOuts.castanea).toBeUndefined();
   });
@@ -393,5 +406,114 @@ describe("consultMixOutlook — the numbers the customer is shown", () => {
 
   it("names no species before a state is picked", () => {
     expect(consultMixOutlook("", SNAPSHOT_COMPLIANCE).excluded).toEqual([]);
+  });
+});
+
+describe("substituteFor — mirror of _rule_for + _clearing_candidate (GOL-4330 / GOL-2975)", () => {
+  it("reads the multi-candidate list form and ships the first that clears", () => {
+    const dogwood = parseTaxon("Cornus florida")!;
+    expect(substituteFor(dogwood, "FL", map, SNAPSHOT_SUBSTITUTES)?.label).toBe("Serviceberry");
+    // A carve-out on the first candidate skips it, never swaps blocked for blocked.
+    const amelBlocked = {
+      ...map,
+      carveOuts: { ...map.carveOuts, amelanchier: { kind: "block" as const, states: ["FL"] } },
+    };
+    expect(substituteFor(dogwood, "FL", amelBlocked, SNAPSHOT_SUBSTITUTES)?.label).toBe("Buttonbush");
+  });
+
+  it("species key wins: Morus alba swaps, Morus rubra has no rule", () => {
+    expect(substituteFor(parseTaxon("Morus alba")!, "OH", map, SNAPSHOT_SUBSTITUTES)?.label).toBe(
+      "Red Mulberry",
+    );
+    expect(substituteFor(parseTaxon("Morus rubra")!, "OH", map, SNAPSHOT_SUBSTITUTES)).toBeNull();
+  });
+
+  it("a present-but-empty feed map means no approved swaps, not the snapshot", () => {
+    const feed = {
+      schema: 2,
+      bundle_substitution: { schema: 1, substitutes: {} },
+    } as unknown as ShippingRateFeed;
+    expect(resolveSubstitutes(feed)).toEqual({});
+  });
+});
+
+describe("declared bundle components — mirror of swaps_for_state (GOL-2952 / GOL-4349)", () => {
+  const subs: SubstituteMap = SNAPSHOT_SUBSTITUTES;
+  const base = { compliance: map, substitutes: subs };
+  // Synthetic bundle in the shape of tmpl 132 (2 chestnut, 2 pawpaw, 1 redbud)
+  // plus a dogwood, so one destination exercises both outcomes.
+  const chestnutMix = [
+    { name: "American Chestnut", botanicalName: "Castanea dentata" },
+    { name: "PawPaw", botanicalName: "Asimina triloba" },
+    { name: "Redbud", botanicalName: "Cercis canadensis" },
+  ];
+  const dogwoodMix = [
+    { name: "Flowering Dogwood", botanicalName: "Cornus florida" },
+    { name: "PawPaw", botanicalName: "Asimina triloba" },
+  ];
+
+  it("refuses a bundle whose restricted component has no approved swap, naming it", () => {
+    const v = evaluateCompliance({ ...base, state: "FL", bundleComponents: chestnutMix });
+    expect(v).toMatchObject({
+      kind: "bundle-refused",
+      blocked: [{ componentName: "American Chestnut", taxonKey: "castanea", taxonLabel: "chestnut" }],
+    });
+  });
+
+  it("clears with the approved swap listed, so a rate is still quoted", () => {
+    const v = evaluateCompliance({ ...base, state: "FL", bundleComponents: dogwoodMix });
+    expect(v.kind).toBe("clear");
+    expect(v.kind === "clear" && v.swaps).toEqual([
+      expect.objectContaining({
+        componentName: "Flowering Dogwood",
+        taxonLabel: "dogwood",
+        substitute: expect.objectContaining({ label: "Serviceberry" }),
+      }),
+    ]);
+  });
+
+  it("an unrestricted destination is a plain clear", () => {
+    expect(evaluateCompliance({ ...base, state: "WV", bundleComponents: chestnutMix })).toEqual({
+      kind: "clear",
+    });
+  });
+
+  it("judges the components, not the bundle's display botanical", () => {
+    // A Castanea-led display botanical with chestnut-free components ships.
+    const v = evaluateCompliance({
+      ...base,
+      state: "FL",
+      botanicalName: "Castanea spp.",
+      bundleComponents: [{ name: "PawPaw", botanicalName: "Asimina triloba" }],
+    });
+    expect(v).toEqual({ kind: "clear" });
+  });
+
+  it("an unparseable component passes through, like the engine", () => {
+    const v = evaluateCompliance({
+      ...base,
+      state: "FL",
+      bundleComponents: [{ name: "Mystery", botanicalName: "" }],
+    });
+    expect(v.kind).toBe("clear");
+  });
+
+  it("gate order: the exemption wins, then components, then the kit-BoM flag", () => {
+    expect(
+      evaluateCompliance({ ...base, state: "FL", bundleComponents: chestnutMix, complianceExempt: true })
+        .kind,
+    ).toBe("clear");
+    expect(
+      evaluateCompliance({ ...base, state: "FL", bundleComponents: chestnutMix, shipsAllGreenStates: true })
+        .kind,
+    ).toBe("bundle-refused");
+  });
+
+  it("renders what the feed says: an approved chestnut swap would clear it", () => {
+    const approved: SubstituteMap = {
+      castanea: { botanical: "Carya ovata", label: "Shagbark Hickory", native: true },
+    };
+    const v = evaluateCompliance({ compliance: map, substitutes: approved, state: "FL", bundleComponents: chestnutMix });
+    expect(v.kind).toBe("clear");
   });
 });
