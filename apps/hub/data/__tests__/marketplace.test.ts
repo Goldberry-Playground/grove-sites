@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { marketplace, findVendor, buildCheckoutUrl } from "../marketplace";
+import { marketplace, findVendor, buildCheckoutUrl, brandProductUrl } from "../marketplace";
 
 describe("marketplace.ts integrity", () => {
   it("every featured slot references a known vendor", () => {
@@ -37,5 +37,24 @@ describe("marketplace.ts integrity", () => {
     expect(url).toBe(
       "https://goldberrygrove.farm/shop/cart/update?product_id=42&add_qty=1",
     );
+  });
+
+  it("brandProductUrl points at each brand's own PDP (GOL-4321)", () => {
+    expect(brandProductUrl(findVendor("nursery")!, { id: 7, slug: "american-persimmon" })).toBe(
+      "https://atthegrovenursery.com/shop/american-persimmon",
+    );
+    expect(brandProductUrl(findVendor("goldberry")!, { id: 42, slug: "chestnut-flour" })).toBe(
+      "https://goldberrygrove.farm/shop/42",
+    );
+    expect(brandProductUrl(findVendor("ggg")!, { id: 9, slug: "walnut-board" })).toBe(
+      "https://woodworkingeorge.com/shop/9",
+    );
+  });
+
+  it("brandProductUrl falls back to the id path when the slug is unusable", () => {
+    const nursery = findVendor("nursery")!;
+    expect(brandProductUrl(nursery, { id: 7, slug: "" })).toBe("https://atthegrovenursery.com/shop/7");
+    expect(brandProductUrl(nursery, { id: 7, slug: "123" })).toBe("https://atthegrovenursery.com/shop/7");
+    expect(brandProductUrl(nursery, { id: 7 })).toBe("https://atthegrovenursery.com/shop/7");
   });
 });

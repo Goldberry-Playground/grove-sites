@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { GlyphIcon } from "@grove/ui-kit";
 import type { Metadata } from "next";
-import { assetPath, JsonLd, organizationJsonLd } from "@grove/ui";
+import { assetPath, GROVE_PICKUP_ADDRESS, JsonLd, localBusinessJsonLd } from "@grove/ui";
 import { pageMetadata, SITE_URL } from "../lib/site-metadata";
 import { GOLDBERRY_SOCIALS } from "../lib/socials";
 import { tenantConfig } from "../tenant.config";
@@ -41,12 +41,15 @@ const familySlideDescriptions = [
 export default function HomePage() {
   return (
     <>
-      {/* Organization structured data (GOL-4086). `sameAs` lists only the
+      {/* LocalBusiness structured data (GOL-4086, GOL-4321): pickup by
+          appointment, so no opening hours. `sameAs` lists only the
           social profiles this site's footer links to. */}
       <JsonLd
-        data={organizationJsonLd({
+        data={localBusinessJsonLd({
           name: tenantConfig.name,
           url: SITE_URL,
+          address: GROVE_PICKUP_ADDRESS,
+          phone: tenantConfig.contact.phone,
           // The header wordmark; absolute already when served from the asset CDN.
           logo: assetPath("goldberry", "photos/logo-wordmark.png"),
           sameAs: GOLDBERRY_SOCIALS.map((s) => s.href),

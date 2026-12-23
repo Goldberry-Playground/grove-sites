@@ -12,6 +12,7 @@ const nursery: Vendor = {
   story: "test",
   brandColor: "#1F3F2B",
   homepageUrl: "https://atthegrovenursery.com",
+  pdpKey: "slug",
   odoo: { apiUrl: "https://odoo.qa.gatheringatthegrove.com", tenantSlug: "nursery" },
 };
 
