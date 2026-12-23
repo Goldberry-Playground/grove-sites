@@ -18,7 +18,7 @@
 # apps/discord-bridge/Dockerfile with the monorepo root as context, and deploys
 # the image. Auto-redeploys on push to main.
 #
-# SECRETS: the five SECRET envs below are committed as REPLACE_ME placeholders.
+# SECRETS: the SECRET envs below are committed as REPLACE_ME placeholders.
 # The real values live in 1Password `Grove Infra` (op refs noted inline) and are
 # injected only into the live app — never into git. They are set at create time
 # via a runtime spec built from 1Password (see GOL-650 handoff), or in the DO UI:
@@ -89,6 +89,37 @@ services:
         # Shared #cmo-approvals channel (GOL-262, Josh 2026-07-22). A Discord
         # snowflake is not a secret, so it is set inline — no 1P field needed.
         value: "1527338819177938955"
+      # --- Order cards / Mark-Shipped (GOL-1980, activated GOL-4309 2026-12-23).
+      # All optional in loadConfig(): the order routes answer 503 until
+      # ORDER_ALERT_SECRET is set, and the buttons stay inert until
+      # DISCORD_ORDER_OPERATOR_IDS lists at least one Discord user id.
+      - key: ORDER_ALERT_SECRET
+        scope: RUN_TIME
+        type: SECRET
+        # op://Goldberry Grove - Admin/Grove Infra/order_alert_secret
+        # SAME field the prod Odoo .env reads (odoocker
+        # scripts/prod-order-cards.env.op), so the two sides cannot drift.
+        value: REPLACE_ME
+      - key: ODOO_BRIDGE_API_KEY
+        scope: RUN_TIME
+        type: SECRET
+        # op://Goldberry Grove - Admin/Grove Infra/odoo_bridge_api_key
+        # (prod Odoo user svc-discord-bridge, GOL-592)
+        value: REPLACE_ME
+      - key: ODOO_API_BASE
+        scope: RUN_TIME
+        type: GENERAL
+        value: https://odoo.gatheringatthegrove.com
+      - key: DISCORD_ORDER_CHANNELS
+        scope: RUN_TIME
+        type: GENERAL
+        # JSON map of Odoo company_id -> Discord channel id. 3 = At The Grove
+        # Nursery -> #grove-orders for now (the bot cannot create channels).
+        # Add GGG / Goldberry here as they come on.
+        value: '{"3":"1545227708127117392"}'
+      # DISCORD_ORDER_OPERATOR_IDS: comma-separated Discord user ids allowed to
+      # click Mark-Shipped. Not set yet (fail-closed); add as GENERAL when Josh
+      # names the operators on GOL-1980.
 
 alerts:
   - rule: DEPLOYMENT_FAILED
