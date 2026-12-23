@@ -72,6 +72,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
           phone={tenantConfig.contact.phone}
           address={POSTAL_ADDRESS_LINE}
           privacyHref="/privacy"
+          privacyChoices
           className="hub-footer__contact"
         />
         <p className="hub-footer__small">

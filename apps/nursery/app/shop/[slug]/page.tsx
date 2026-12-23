@@ -5,6 +5,7 @@ import { notFound, permanentRedirect } from "next/navigation";
 import type { Product } from "@grove/odoo-client";
 import { resolveOdooImageUrl } from "@grove/odoo-client";
 import { JsonLd } from "@grove/ui";
+import { ViewItemTracker } from "@grove/checkout";
 import { odoo } from "../../../lib/clients";
 import { buildPdpMetadata, notFoundMetadata } from "../../../lib/pdp-metadata";
 import { buildProductJsonLd } from "../../../lib/product-json-ld";
@@ -313,6 +314,11 @@ export default async function ShopSegmentPage({
   return (
     <div className="mx-auto max-w-6xl px-6 py-12">
       {productJsonLd && <JsonLd data={productJsonLd} />}
+      <ViewItemTracker
+        variantId={variants[0]?.id ?? product.id}
+        name={product.name}
+        price={variants[0]?.price ?? product.price}
+      />
       <nav className="text-sm text-ink-soft mb-4" aria-label="Breadcrumb">
         <Link href="/shop" className="hover:text-primary transition-colors">
           Shop

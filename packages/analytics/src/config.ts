@@ -1,4 +1,4 @@
-import type { AnalyticsConfig } from "./types";
+import type { AnalyticsConfig, MarketingConfig, MarketingRegion } from "./types";
 
 type EnvLike = Record<string, string | undefined>;
 
@@ -39,12 +39,70 @@ export function doNotTrackEnabled(): boolean {
 }
 
 /**
+ * Per-request privacy signals, read on the server from the request headers.
+ * `country` is Cloudflare's `cf-ipcountry`; `gpc` is `Sec-GPC`; `dnt` is `DNT`.
+ * Omit the whole object on a statically cached page: the region is then
+ * "deferred" and the client asks the region endpoint instead.
+ */
+export interface RequestSignals {
+  country?: string | null;
+  gpc?: string | null;
+  dnt?: string | null;
+}
+
+type HeaderReader = { get(name: string): string | null };
+
+/** Pull the privacy signals off a request's headers (`await headers()` in a layout). */
+export function requestSignals(h: HeaderReader): RequestSignals {
+  return { country: h.get("cf-ipcountry"), gpc: h.get("sec-gpc"), dnt: h.get("dnt") };
+}
+
+const GA4_ID = /^G-[A-Z0-9]{4,20}$/;
+const META_ID = /^[0-9]{5,20}$/;
+
+/**
+ * Is this visitor in the US, by the server's view? Cloudflare sends an ISO
+ * country code, "XX" when it can't tell and "T1" for Tor; only "US" passes.
+ * A missing header (local dev, a request that skipped Cloudflare) fails closed,
+ * unless `MARKETING_TAGS_DEV_COUNTRY` stands in for it on a local machine.
+ */
+export function regionFor(env: EnvLike, signals: RequestSignals | undefined): MarketingRegion {
+  if (!signals) return "deferred";
+  if (s(signals.gpc ?? undefined) === "1") return "ineligible";
+  if (s(signals.dnt ?? undefined) === "1") return "ineligible";
+  const country = (s(signals.country ?? undefined) || s(env.MARKETING_TAGS_DEV_COUNTRY)).toUpperCase();
+  return country === "US" ? "eligible" : "ineligible";
+}
+
+function resolveMarketing(env: EnvLike, signals: RequestSignals | undefined): MarketingConfig {
+  const switchOn = pick(env, "MARKETING_TAGS_ENABLED", "NEXT_PUBLIC_MARKETING_TAGS_ENABLED") === "true";
+  // A malformed ID is treated as unset: a typo must never load a tag for the wrong property.
+  const ga4 = pick(env, "GA4_MEASUREMENT_ID", "NEXT_PUBLIC_GA4_MEASUREMENT_ID").toUpperCase();
+  const meta = pick(env, "META_PIXEL_ID", "NEXT_PUBLIC_META_PIXEL_ID");
+  const ga4MeasurementId = GA4_ID.test(ga4) ? ga4 : "";
+  const metaPixelId = META_ID.test(meta) ? meta : "";
+  const configured = switchOn && Boolean(ga4MeasurementId || metaPixelId);
+  const region = regionFor(env, signals);
+  const enabled = configured && region !== "ineligible";
+  return {
+    enabled,
+    ga4MeasurementId: enabled ? ga4MeasurementId : "",
+    metaPixelId: enabled ? metaPixelId : "",
+    region,
+    regionEndpoint: "/api/privacy/region",
+    debug: pick(env, "GA4_DEBUG_MODE", "NEXT_PUBLIC_GA4_DEBUG_MODE") === "true",
+  };
+}
+
+/**
  * Resolve the analytics config from a runtime env map (pass `process.env` on the
  * server, or a plain object in tests). A sink is enabled only when the master
  * switch is on AND that sink's required vars are present, so an unconfigured or
- * half-configured environment stays inert — no init, no network.
+ * half-configured environment stays inert — no init, no network. The marketing
+ * tags have their own switch, `MARKETING_TAGS_ENABLED`, and also need the
+ * visitor's `signals` (see `requestSignals`) to decide eligibility.
  */
-export function resolveAnalyticsConfig(env: EnvLike): AnalyticsConfig {
+export function resolveAnalyticsConfig(env: EnvLike, signals?: RequestSignals): AnalyticsConfig {
   const masterOn = pick(env, "RUM_ENABLED", "NEXT_PUBLIC_RUM_ENABLED") === "true";
   const tenant = pick(env, "TENANT_ID", "NEXT_PUBLIC_TENANT_ID") || "unknown";
 
@@ -56,8 +114,10 @@ export function resolveAnalyticsConfig(env: EnvLike): AnalyticsConfig {
   const plDomain = pick(env, "PLAUSIBLE_DOMAIN", "NEXT_PUBLIC_PLAUSIBLE_DOMAIN");
   const plEnabled = masterOn && Boolean(plHost && plDomain);
 
+  const marketing = resolveMarketing(env, signals);
+
   return {
-    enabled: masterOn && (ooEnabled || plEnabled),
+    enabled: (masterOn && (ooEnabled || plEnabled)) || marketing.enabled,
     tenant,
     env: pick(env, "RUM_ENV", "NEXT_PUBLIC_RUM_ENV") || "local",
     openobserve: {
@@ -74,5 +134,6 @@ export function resolveAnalyticsConfig(env: EnvLike): AnalyticsConfig {
       host: plHost,
       domain: plDomain,
     },
+    marketing,
   };
 }

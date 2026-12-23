@@ -6,5 +6,6 @@
 // per request, from the container's runtime env (see config.ts for why), so the
 // resolver is re-exported here behind a non-client path: a root layout imports
 // `resolveAnalyticsConfig` from "@grove/analytics/server".
-export { resolveAnalyticsConfig } from "./config";
+export { resolveAnalyticsConfig, requestSignals, type RequestSignals } from "./config";
+export { privacyRegionRoute } from "./region-route";
 export type { AnalyticsConfig } from "./types";

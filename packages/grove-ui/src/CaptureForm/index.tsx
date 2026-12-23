@@ -260,6 +260,10 @@ export function CaptureForm({
         setStatus("success");
         form.reset();
         onResult?.({ ok: true });
+        // @grove/analytics turns this into `generate_lead` (GOL-4080). A DOM
+        // event keeps the design system free of the analytics layer; only the
+        // form's own labels travel, never the address.
+        window.dispatchEvent(new CustomEvent("grove:lead", { detail: { brand, source } }));
         return;
       }
 
