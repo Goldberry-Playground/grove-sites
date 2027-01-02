@@ -60,6 +60,11 @@ function usage(msg) {
 // ── In-page audit (runs inside the browser) ────────────────────────────────
 // One function, serialized by Playwright. Keep it self-contained: no imports,
 // no closures over Node state. `cfg` is CONFIG.checks + the viewport flag.
+// Runs before any page script and tells the RUM SDK this browser is a monitor,
+// not a shopper, so its sessions can be filtered out (GOL-4415). Same name as
+// SYNTHETIC_MARKER in @grove/analytics; nothing else on the page reads it.
+export const SYNTHETIC_INIT_SCRIPT = "window.__GROVE_SYNTHETIC__ = true;";
+
 export function auditPage(cfg) {
   const vw = window.innerWidth;
   const vh = window.innerHeight;
@@ -476,6 +481,7 @@ async function main() {
             ? "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0 Mobile Safari/537.36 grove-mobile-matrix"
             : undefined,
         });
+        await context.addInitScript(SYNTHETIC_INIT_SCRIPT);
         const page = await context.newPage();
         await page.addInitScript(() => performance.setResourceTimingBufferSize(2000));
         const cell = { brand, route, url, viewport: vpName, status: null, errors: [], warns: [], findings: null, axe: null, screenshot: null };

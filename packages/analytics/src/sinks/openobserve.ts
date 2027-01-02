@@ -1,3 +1,4 @@
+import { isSyntheticSession } from "../synthetic";
 import type { AnalyticsConfig, AnalyticsProps, AnalyticsSink } from "../types";
 
 // The OpenObserve RUM SDK is browser-only and heavy, so it's loaded lazily via
@@ -5,6 +6,7 @@ import type { AnalyticsConfig, AnalyticsProps, AnalyticsSink } from "../types";
 // is actually enabled for this app.
 type RumApi = {
   init(config: Record<string, unknown>): void;
+  setGlobalContextProperty(key: string, value: unknown): void;
   addAction(name: string, context?: Record<string, unknown>): void;
 };
 
@@ -18,6 +20,27 @@ const queue: Array<[string, Record<string, unknown>]> = [];
 let failed = false;
 const MAX_QUEUE = 100;
 
+/** What a synthetic session reports as the SDK's synthetics test/result id. */
+const SYNTHETIC_ID = "grove-synthetic";
+
+/**
+ * Tag a monitor's session so it can be filtered out of shopper numbers
+ * (GOL-4415). Must run BEFORE `init()` so the very first view event carries it.
+ * Two fields land on every `_rumdata` row of the session:
+ *   - `session_type = "synthetics"` (a shopper is "user"): the SDK's own
+ *     synthetics detection, which reads these two globals at event assembly.
+ *   - `context_synthetic = true`: a global context property, as a plain
+ *     boolean to filter on.
+ * The globals are only filled when absent, so a real OpenObserve synthetics
+ * runner that sets its own ids keeps them.
+ */
+function markSynthetic(sdk: RumApi): void {
+  const w = window as unknown as Record<string, unknown>;
+  w._OO_SYNTHETICS_PUBLIC_ID ??= SYNTHETIC_ID;
+  w._OO_SYNTHETICS_RESULT_ID ??= SYNTHETIC_ID;
+  sdk.setGlobalContextProperty("synthetic", true);
+}
+
 export const openobserveSink: AnalyticsSink = {
   name: "openobserve",
 
@@ -25,6 +48,7 @@ export const openobserveSink: AnalyticsSink = {
     if (!config.openobserve.enabled) return false;
     void import("@openobserve/browser-rum")
       .then(({ openobserveRum }) => {
+        if (isSyntheticSession()) markSynthetic(openobserveRum as unknown as RumApi);
         openobserveRum.init({
           applicationId: config.openobserve.applicationId,
           clientToken: config.openobserve.clientToken,

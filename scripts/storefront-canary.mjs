@@ -18,7 +18,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { createRequire } from "node:module";
-import { firstProductPath } from "./mobile-matrix.mjs";
+import { SYNTHETIC_INIT_SCRIPT, firstProductPath } from "./mobile-matrix.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -46,6 +46,8 @@ async function visit(browser, url, viewport, cfg) {
     isMobile: viewport.isMobile,
     hasTouch: viewport.hasTouch,
   });
+  // Tell the RUM SDK this is a monitor, not a shopper (GOL-4415).
+  await context.addInitScript(SYNTHETIC_INIT_SCRIPT);
   const page = await context.newPage();
   const pageErrors = [];
   const serverErrors = [];
