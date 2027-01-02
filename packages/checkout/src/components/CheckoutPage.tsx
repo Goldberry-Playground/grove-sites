@@ -2,6 +2,7 @@
 
 import type React from "react";
 import { useRef, useState } from "react";
+import Link from "next/link";
 import { trackBeginCheckout } from "@grove/analytics";
 import type { CheckoutSession, PromoPreview, ShipWave } from "@grove/odoo-client";
 import type { CartTiers } from "../hooks/useTierNudge";
@@ -34,7 +35,7 @@ import { ConsultOffer } from "./ConsultOffer";
 import { WithGroveNext } from "./grove-next-seam";
 import { CHECKOUT_HANDOFF_COOKIE, encodeHandoff } from "../checkout-handoff";
 import { SEED_SHIP_TO_STATES, SHIP_TO_STATES, SHIP_TO_COUNTRIES, US_SHIP_TO_STATES } from "../ship-to-states";
-import { CHECKOUT_PAUSED_MESSAGE } from "../checkout-hold";
+import { CHECKOUT_PAUSED_LINK, CHECKOUT_PAUSED_MESSAGE } from "../checkout-hold";
 
 const STRIPE_PAYMENT_METHOD = [
   { value: "card", label: "Pay by card — secure Stripe checkout" },
@@ -167,8 +168,9 @@ export function CheckoutPage({
     items: readonly CartItem[],
   ) => React.ReactNode;
   /**
-   * Maintenance hold (GOL-4194 / GOL-4191). When true, Pay/Continue is disabled
-   * and a short "checkout paused" note takes the top blocking slot. The page
+   * Checkout hold (GOL-4194 / GOL-4191). When true, Pay/Continue is disabled
+   * and the "ordering is paused" note, with a link back to the shop and its
+   * waitlists (GOL-4414), takes the top blocking slot. The page
    * passes this from a RUN_TIME `CHECKOUT_HOLD` read so it matches the server's
    * 503; a page already open when the flag flips still gets that 503's note on
    * submit. Cart, PDP and promo preview keep working.
@@ -458,8 +460,21 @@ export function CheckoutPage({
     // decides.
     route: depositQuote?.fulfillmentRoute ?? (liveShipping ? "printify" : null),
   });
+  // One wrapper so the sentence and its link stack as a single item inside the
+  // kit's flex alert; the sentence stays its own text node, word for word the
+  // 503 body (GOL-4414).
   const blockingMessage = held
-    ? CHECKOUT_PAUSED_MESSAGE
+    ? (
+        <span>
+          {CHECKOUT_PAUSED_MESSAGE}
+          <Link
+            href={CHECKOUT_PAUSED_LINK.href}
+            className="mt-1 block w-fit py-1 font-semibold underline underline-offset-2"
+          >
+            {CHECKOUT_PAUSED_LINK.label}
+          </Link>
+        </span>
+      )
     : mixedCart
       ? mixedCartMessage(items)
       : quoteError ??

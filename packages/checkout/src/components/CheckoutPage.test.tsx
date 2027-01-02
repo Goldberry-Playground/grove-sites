@@ -4,7 +4,7 @@ import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { CheckoutPage } from "./CheckoutPage";
 import { CartProvider } from "../cart-store";
-import { CHECKOUT_PAUSED_MESSAGE } from "../checkout-hold";
+import { CHECKOUT_PAUSED_LINK, CHECKOUT_PAUSED_MESSAGE } from "../checkout-hold";
 
 // GOL-942: the checkout "Continue to payment" step POSTs to
 // /api/checkout/session and expected JSON. When that request never reaches the
@@ -335,6 +335,35 @@ describe("<CheckoutPage /> — maintenance hold (GOL-4194)", () => {
     expect(submit!.disabled).toBe(true);
   });
 
+  // GOL-4414: the hold is the open-ended sales pause, not a short window. The
+  // note must not promise a quick return, and it sends the shopper to the shop,
+  // where each plant page carries the waitlist capture.
+  it("says ordering is paused and points at the waitlist, with no maintenance-window promise", () => {
+    expect(CHECKOUT_PAUSED_MESSAGE).toBe(
+      "Ordering is paused while we get the nursery ready. Join the waitlist on any plant and we'll email you once when it opens.",
+    );
+    expect(CHECKOUT_PAUSED_MESSAGE).not.toMatch(/maintenance|check back|\u2014/i);
+  });
+
+  it("links back to the shop under the paused note when held", async () => {
+    render(
+      <CartProvider>
+        <CheckoutPage held />
+      </CartProvider>,
+    );
+    await screen.findByLabelText(/Full name/);
+
+    const link = screen.getByRole("link", { name: CHECKOUT_PAUSED_LINK.label });
+    expect(link.getAttribute("href")).toBe("/shop");
+    expect(link.textContent).toBe("Browse plants and join a waitlist");
+    // Inside the one live alert, after the sentence it belongs to.
+    const alert = link.closest('[role="alert"]');
+    expect(alert).not.toBeNull();
+    expect(alert!.textContent).toBe(
+      `${CHECKOUT_PAUSED_MESSAGE}${CHECKOUT_PAUSED_LINK.label}`,
+    );
+  });
+
   it("does not POST to the session route while held", async () => {
     const fetchSpy = vi.spyOn(globalThis, "fetch");
     render(
@@ -357,6 +386,9 @@ describe("<CheckoutPage /> — maintenance hold (GOL-4194)", () => {
   it("renders normally (no paused note, submit enabled) when not held", async () => {
     await renderCheckout();
     expect(screen.queryByText(CHECKOUT_PAUSED_MESSAGE)).toBeNull();
+    expect(
+      screen.queryByRole("link", { name: CHECKOUT_PAUSED_LINK.label }),
+    ).toBeNull();
     const submit = document.querySelector<HTMLButtonElement>(
       'button[type="submit"]',
     );

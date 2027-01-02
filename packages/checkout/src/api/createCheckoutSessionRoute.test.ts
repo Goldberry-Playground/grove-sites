@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
 import type { OdooClient, CheckoutSession } from "@grove/odoo-client";
 import { OdooApiError } from "@grove/odoo-client";
+import { CHECKOUT_PAUSED_MESSAGE } from "../checkout-hold";
 import { createCheckoutSessionRoute } from "./createCheckoutRoute";
 
 const ALLOWED = [
@@ -234,7 +235,8 @@ describe("createCheckoutSessionRoute maintenance hold (GOL-4194)", () => {
     expect(res.status).toBe(503);
     const body = await res.json();
     expect(body.code).toBe("checkout_paused");
-    expect(body.error).toMatch(/paused/i);
+    // The same words the held /checkout page shows (GOL-4414).
+    expect(body.error).toBe(CHECKOUT_PAUSED_MESSAGE);
     expect(res.headers.get("Retry-After")).toBe("900");
     expect(odoo.checkout.createSession).not.toHaveBeenCalled();
   });

@@ -20,7 +20,11 @@ export { CartPage } from "./components/CartPage";
 export { CheckoutPage } from "./components/CheckoutPage";
 export { BRAND_TRUST, type GroveBrand } from "./brand-trust";
 export { CheckoutCancelPage } from "./components/CheckoutCancelPage";
-export { CHECKOUT_PAUSED_CODE, CHECKOUT_PAUSED_MESSAGE } from "./checkout-hold";
+export {
+  CHECKOUT_PAUSED_CODE,
+  CHECKOUT_PAUSED_LINK,
+  CHECKOUT_PAUSED_MESSAGE,
+} from "./checkout-hold";
 export {
   SHIP_TO_STATES,
   SEED_SHIP_TO_STATES,
