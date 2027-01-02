@@ -33,6 +33,9 @@ COPY packages/next-cache/package.json packages/next-cache/
 # so it gets no node_modules copy below).
 COPY packages/grove-ui/package.json packages/grove-ui/
 COPY packages/grove-tokens/package.json packages/grove-tokens/
+# pnpm.patchedDependencies (patches/next.patch - React #418 hydration fix, GOL-4429)
+# is read during install, so the patch must be in the build context first.
+COPY patches/ patches/
 
 RUN pnpm install --frozen-lockfile
 
