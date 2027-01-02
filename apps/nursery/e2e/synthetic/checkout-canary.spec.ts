@@ -1,5 +1,6 @@
 import { expectRefusalVisible, lastQuoteRefusal, test, expect } from "../watchdog";
 import {
+  ANY_BUY_LABEL,
   PREORDER_CTA,
   addCurrentProductToCart,
   collectProductHrefs,
@@ -24,9 +25,18 @@ import {
  * address, so the drafts are easy to filter and clean up. It stops once
  * Stripe's hosted page has rendered its Pay button (Chromium; on WebKit it
  * stops at the checkout.stripe.com hand-off, see GOL-3661).
+ *
+ * While nursery sales are paused (waitlist only, GOL-4398) the workflow sets
+ * SYNTHETIC_SALES_PAUSED=1. Nothing is buyable then, so the two checkout walks
+ * are skipped and the canary checks the paused storefront instead: the grid
+ * and a product page still render, offer the waitlist, and sell nothing.
  */
 
 const CREATE_SESSION = process.env.SYNTHETIC_CREATE_SESSION === "1";
+const SALES_PAUSED = process.env.SYNTHETIC_SALES_PAUSED === "1";
+const ANY_BUY_BUTTON = new RegExp(
+  `^(${ANY_BUY_LABEL.map((label) => label.replace("$", "\\$")).join("|")})$`,
+);
 const canaryEmail = () => `synthetic-canary+${Date.now().toString(36)}@goldberrygrove.farm`;
 const WV = { state: "WV", city: "Summersville", zip: "26651" } as const;
 
@@ -36,7 +46,24 @@ test.describe("@synthetic nursery checkout canary", () => {
     expect(hrefs.length, "shop grid rendered no products").toBeGreaterThan(5);
   });
 
+  test("paused sales: the shop offers the waitlist and nothing to buy", async ({ page }) => {
+    test.skip(!SALES_PAUSED, "nursery sales are open");
+    const buyButtons = page.getByRole("button", { name: ANY_BUY_BUTTON });
+    const hrefs = await collectProductHrefs(page);
+    await expect(
+      page.getByText("Notify me when it's available").first(),
+      "the paused shop grid offers no waitlist signup",
+    ).toBeVisible();
+    await expect(buyButtons, "a shop card is buyable while sales are paused").toHaveCount(0);
+
+    await page.goto(hrefs[0]);
+    await expect(page.locator("h1").first()).toBeVisible();
+    await page.waitForLoadState("networkidle");
+    await expect(buyButtons, `${hrefs[0]} is buyable while sales are paused`).toHaveCount(0);
+  });
+
   test("a WV shipped pre-order reaches payment", async ({ page, apiCalls, browserName }) => {
+    test.skip(SALES_PAUSED, "nursery sales are paused (waitlist only)");
     const product = await findProductByCta(page, PREORDER_CTA, {
       preorder: { method: "ship", zone: 6 },
     });
@@ -85,6 +112,7 @@ test.describe("@synthetic nursery checkout canary", () => {
     page,
     apiCalls,
   }) => {
+    test.skip(SALES_PAUSED, "nursery sales are paused (waitlist only)");
     const product = await findProductByCta(page, PREORDER_CTA, { preorder: { method: "pickup" } });
     await page.goto(product.href);
     await addCurrentProductToCart(page, 1, PREORDER_CTA, { method: "pickup" });
