@@ -37,6 +37,11 @@ export type Vendor = {
    *  Override only if vendor's Odoo lives at a different domain than homepage. */
   checkoutTemplate?: string;
 
+  /** How the vendor's own storefront addresses a product page: the nursery
+   *  serves `/shop/<grove_slug>` (its `/shop/<id>` 301s there), the farm and
+   *  GGG serve `/shop/<id>`. Read by {@link brandProductUrl}. */
+  pdpKey: "slug" | "id";
+
   /** Pre-launch state. When set, the hub renders this line instead of a
    *  product grid and never calls the vendor's Odoo. Must be EXPLICIT —
    *  never inferred from an empty catalog, because "zero products" and
@@ -83,6 +88,7 @@ export const marketplace: Marketplace = {
       ].join("\n"),
       brandColor: "#5A2A4B",
       homepageUrl: "https://goldberrygrove.farm",
+      pdpKey: "id",
       odoo: { apiUrl: ODOO_API_URL, tenantSlug: "goldberry" },
     },
     {
@@ -97,6 +103,7 @@ export const marketplace: Marketplace = {
       ].join("\n"),
       brandColor: "#1F3F2B",
       homepageUrl: "https://atthegrovenursery.com",
+      pdpKey: "slug",
       odoo: { apiUrl: ODOO_API_URL, tenantSlug: "nursery" },
     },
     {
@@ -111,6 +118,7 @@ export const marketplace: Marketplace = {
       ].join("\n"),
       brandColor: "#3A2418",
       homepageUrl: "https://woodworkingeorge.com",
+      pdpKey: "id",
       odoo: { apiUrl: ODOO_API_URL, tenantSlug: "ggg" },
       comingSoon:
         "The workshop is warming up, first pieces will fall in place this October 2026.",
@@ -164,4 +172,25 @@ export function buildCheckoutUrl(vendor: Vendor, productId: number): string {
     vendor.checkoutTemplate ??
     `${vendor.homepageUrl}/shop/cart/update?product_id={productId}&add_qty=1`;
   return template.replace("{productId}", String(productId));
+}
+
+/** Same rule as the nursery's `isUsableSlug`: kebab-case and not all digits. */
+const PDP_SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+/**
+ * Absolute URL of a product's page on the vendor's own storefront. Hub product
+ * pages canonicalise here (GOL-4321), so the brand page is the one that ranks.
+ * A slug-keyed vendor whose product has no usable slug falls back to the id
+ * path, the same fallback the nursery itself uses.
+ */
+export function brandProductUrl(
+  vendor: Vendor,
+  product: { id: number; slug?: string | null },
+): string {
+  const slug = product.slug ?? "";
+  const key =
+    vendor.pdpKey === "slug" && PDP_SLUG_RE.test(slug) && !/^\d+$/.test(slug)
+      ? slug
+      : String(product.id);
+  return `${vendor.homepageUrl}/shop/${key}`;
 }

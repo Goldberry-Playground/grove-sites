@@ -11,6 +11,7 @@ const goldberry: Vendor = {
   story: "test",
   brandColor: "#5A2A4B",
   homepageUrl: "https://goldberrygrove.farm",
+  pdpKey: "id",
   odoo: { apiUrl: "http://x", tenantSlug: "goldberry" },
 };
 

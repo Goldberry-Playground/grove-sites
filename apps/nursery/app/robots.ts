@@ -1,4 +1,5 @@
 import type { MetadataRoute } from "next";
+import { groveRobots } from "@grove/ui";
 import { SITE_URL } from "../lib/site-metadata";
 
 /**
@@ -15,17 +16,10 @@ import { SITE_URL } from "../lib/site-metadata";
  *
  * `/api/` is the BFF: JSON endpoints, nothing a search result should ever land
  * a person on.
+ *
+ * AI training crawlers are blocked and AI search is allowed by the shared
+ * `groveRobots` policy (GOL-4321), the same on all four sites.
  */
 export default function robots(): MetadataRoute.Robots {
-  return {
-    rules: [
-      {
-        userAgent: "*",
-        allow: "/",
-        disallow: ["/api/", "/cart", "/checkout", "/notify"],
-      },
-    ],
-    sitemap: `${SITE_URL}/sitemap.xml`,
-    host: SITE_URL,
-  };
+  return groveRobots({ siteUrl: SITE_URL, disallow: ["/api/", "/cart", "/checkout", "/notify"] });
 }

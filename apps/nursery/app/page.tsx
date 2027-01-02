@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { GlyphIcon } from "@grove/ui-kit";
 import Image from "next/image";
-import { assetPath, JsonLd, organizationJsonLd } from "@grove/ui";
+import { assetPath, GROVE_PICKUP_ADDRESS, JsonLd, localBusinessJsonLd } from "@grove/ui";
 import { CategoryBar } from "./category-bar";
 import { DepartmentNav } from "./department-nav";
 import { getCatalogNav } from "../lib/catalog-nav";
@@ -98,12 +98,16 @@ export default async function HomePage() {
 
   return (
     <>
-      {/* Organization structured data (GOL-4086). `sameAs` lists only the
+      {/* LocalBusiness structured data (GOL-4086, GOL-4321): pickup by
+          appointment, so no opening hours. `sameAs` lists only the
           social profiles this site's footer links to, and it links to none. */}
       <JsonLd
-        data={organizationJsonLd({
+        data={localBusinessJsonLd({
+          type: "GardenStore",
           name: tenantConfig.name,
           url: SITE_URL,
+          address: GROVE_PICKUP_ADDRESS,
+          phone: tenantConfig.contact.phone,
           logo: "/brand/nursery-logo-horizontal.png",
         })}
       />

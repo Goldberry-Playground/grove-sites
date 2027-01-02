@@ -20,4 +20,9 @@ describe("site metadata (GOL-3585)", () => {
   it("robots.txt points at this site's sitemap", () => {
     expect(robots().sitemap).toBe(`${SITE_URL}/sitemap.xml`);
   });
+
+  it("robots.txt blocks AI training crawlers (GOL-4321)", () => {
+    const rules = [robots().rules].flat();
+    expect(rules.some((r) => [r.userAgent].flat().includes("GPTBot") && r.disallow === "/")).toBe(true);
+  });
 });

@@ -102,6 +102,7 @@ export default async function RootLayout({
                 <FooterContact
                   phone={tenantConfig.contact.phone}
                   email={tenantConfig.contact.email}
+                  privacyHref="/privacy"
                   className="footer-contact"
                 />
               </div>

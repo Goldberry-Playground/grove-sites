@@ -1,7 +1,9 @@
+import { cache } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { BuyAtVendorForm } from "../../../../../components/BuyAtVendorForm";
+import { brandProductUrl } from "../../../../../data/marketplace";
 import { fetchProductByVendorSlug } from "../../../../../lib/marketplace";
 import { sanitizePostHtml } from "../../../../../lib/sanitize";
 
@@ -9,15 +11,22 @@ export const revalidate = 300;
 
 type Params = { vendor: string; productSlug: string };
 
-// Self-canonical only (GOL-3585), so `?utm_…` copies collapse to one URL. Built
-// from the route params alone — no extra Ghost/Odoo round-trip for metadata.
+// One fetch per request, shared by generateMetadata and the page body.
+const loadProduct = cache(fetchProductByVendorSlug);
+
+// Canonical is the brand's own product page (GOL-4321, reversing GOL-3585's
+// self-canonical): the hub is a pointer, the brand page is the one that should
+// rank. If the vendor is unreachable the page 404s anyway; keep the bare
+// self-canonical it had before for that case.
 export async function generateMetadata({
   params,
 }: {
   params: Promise<Params>;
 }): Promise<Metadata> {
   const { vendor, productSlug } = await params;
-  return { alternates: { canonical: `/marketplace/${vendor}/${productSlug}` } };
+  const hub = await loadProduct(vendor, productSlug);
+  if (!hub) return { alternates: { canonical: `/marketplace/${vendor}/${productSlug}` } };
+  return { alternates: { canonical: brandProductUrl(hub.vendor, hub.product) } };
 }
 
 export default async function ProductDetailPage({
@@ -26,7 +35,7 @@ export default async function ProductDetailPage({
   params: Promise<Params>;
 }) {
   const { vendor: vendorSlug, productSlug } = await params;
-  const hub = await fetchProductByVendorSlug(vendorSlug, productSlug);
+  const hub = await loadProduct(vendorSlug, productSlug);
   if (!hub) notFound();
 
   const { product, vendor } = hub;
