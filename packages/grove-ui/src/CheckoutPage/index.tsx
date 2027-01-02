@@ -208,15 +208,22 @@ export interface CheckoutPageProps {
    * Check a promo code before payment (GOL-2432). When provided, an Apply
    * button sits beside the code field (Enter in the field applies, it never
    * submits the order) and the answer renders as a discount row in the summary
-   * or a message under the field. It is also called once with `undefined` on
-   * load and on each ship/pickup switch, so an automatic volume discount shows
-   * in the summary without the buyer typing anything. Reject/throw with an
-   * Error to show its message under the field.
+   * or a message under the field. While `autoPromoPreview` is on it is also
+   * called once with `undefined` on load and on each ship/pickup switch, so an
+   * automatic volume discount shows in the summary without the buyer typing
+   * anything. Reject/throw with an Error to show its message under the field.
    */
   onApplyPromo?: (
     code: string | undefined,
     context: { fulfillment: GroveFulfillment },
   ) => Promise<GrovePromoPreview>;
+  /**
+   * Whether to run the no-code preview described above. Pass false while the
+   * cart is not known to earn an automatic discount, so a checkout with nothing
+   * to preview makes no call until the buyer applies a code (GOL-4415). An
+   * applied code is still re-checked on a ship/pickup switch. Default true.
+   */
+  autoPromoPreview?: boolean;
   /**
    * One-line volume-discount nudge ("Add 2 more trees to unlock 10% off"),
    * rendered in the summary. Omit/null to hide (e.g. a deposit cart).
@@ -395,6 +402,7 @@ export function CheckoutPage({
   pickupCopy = DEFAULT_PICKUP_COPY,
   allowPromoCode = false,
   onApplyPromo,
+  autoPromoPreview = true,
   tierNudge = null,
   dueToday = null,
   onFulfillmentChange,
@@ -518,15 +526,18 @@ export function CheckoutPage({
 
   // Automatic volume tier: preview with no code on load and on every
   // ship/pickup switch (re-using an applied code, loudly, so a code that stops
-  // qualifying says why). Cart lines can't change on this page.
+  // qualifying says why). Cart lines can't change on this page. The no-code
+  // preview only runs while `autoPromoPreview` is on, and starts as soon as it
+  // turns on (the consumer may learn the cart qualifies after first paint).
   const cartKey = items.map((i) => `${i.variantId}x${i.quantity}`).join(",");
   useEffect(() => {
     if (loading || items.length === 0 || !onApplyPromo) return;
     const code = appliedCodeRef.current;
+    if (code === "" && !autoPromoPreview) return;
     void runPreview(code, code === "");
     // runPreview is recreated each render; the inputs are fulfillment + cart.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [fulfillment, cartKey, loading]);
+  }, [fulfillment, cartKey, loading, autoPromoPreview]);
 
   function applyPromo() {
     const code = promoCode.trim();

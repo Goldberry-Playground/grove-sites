@@ -176,6 +176,49 @@ describe("<CheckoutPage /> — promo Apply + discount preview (GOL-2432)", () =>
     expect(within(summary()).getByText("Volume discount (20% for 10+ trees)")).toBeTruthy();
   });
 
+  it("makes no promo call on load when the cart reaches no automatic tier (GOL-4415)", async () => {
+    seedCart(4);
+    const spy = mockFetch({
+      tiers: () => json({ tiers: [{ minQty: 5, percent: 10, label: "" }], qualifyingUnits: 4 }),
+    });
+    renderCheckout();
+    // The nudge proves the tiers feed has landed; nothing to preview below a tier.
+    expect(await within(summary()).findByText("Add 1 more tree to unlock 10% off")).toBeTruthy();
+    await new Promise((r) => setTimeout(r, 100));
+    expect(promoCalls(spy)).toEqual([]);
+
+    // Typing a code calls nothing; only Apply does.
+    const user = userEvent.setup();
+    await user.type(screen.getByLabelText("Promo code"), "FLATWOODS");
+    expect(promoCalls(spy)).toEqual([]);
+    await user.click(screen.getByRole("button", { name: "Apply" }));
+    await waitFor(() => expect(promoCalls(spy)).toHaveLength(1));
+    expect(promoCalls(spy)[0].promoCode).toBe("FLATWOODS");
+  });
+
+  it("makes no promo call on load when no automatic tier is live (GOL-4415)", async () => {
+    seedCart(10);
+    const spy = mockFetch({});
+    renderCheckout();
+    await screen.findByLabelText("Promo code");
+    // Let the debounced tiers + quote fetches resolve.
+    await new Promise((r) => setTimeout(r, 400));
+    expect(spy.mock.calls.some(([u]) => String(u) === "/api/cart/tiers")).toBe(true);
+    expect(promoCalls(spy)).toEqual([]);
+  });
+
+  it("previews the automatic tier once, with no code, when the cart reaches one", async () => {
+    seedCart(5);
+    const spy = mockFetch({
+      promo: () =>
+        json({ ...NO_PROMO, applied: "tier", discountAmount: 15, subtotalAfter: 135, tier: { minQty: 5, percent: 10 } }),
+      tiers: () => json({ tiers: [{ minQty: 5, percent: 10, label: "" }], qualifyingUnits: 5 }),
+    });
+    renderCheckout();
+    expect(await within(summary()).findByText("Volume discount (10% for 5+ trees)")).toBeTruthy();
+    expect(promoCalls(spy)).toEqual([{ items: [{ variantId: 51, quantity: 5 }], fulfillment: "ship" }]);
+  });
+
   it("shows the nudge on a ships-now cart and tracks tier_nudge_shown once", async () => {
     seedCart(4);
     mockFetch({

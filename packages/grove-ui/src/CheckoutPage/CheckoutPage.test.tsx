@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
-import { describe, it, expect } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { describe, it, expect, vi } from "vitest";
+import { render, screen, waitFor } from "@testing-library/react";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import { CheckoutPage } from "./index";
@@ -488,5 +488,28 @@ describe("<CheckoutPage /> kit — surfacing a blocked submit (GOL-3648)", () =>
     expect((screen.getByLabelText(/^Street/) as HTMLInputElement).value).toBe("1 Main St");
     expect((screen.getByLabelText(/ZIP/) as HTMLInputElement).value).toBe("24701");
     expect((screen.getByLabelText(/^State/) as HTMLSelectElement).value).toBe("WV");
+  });
+});
+
+describe("<CheckoutPage /> kit — no-code promo preview is opt-out (GOL-4415)", () => {
+  const noDiscount = { applied: false, discountAmount: 0, label: "", message: null };
+
+  it("previews with no code on load by default", async () => {
+    const onApplyPromo = vi.fn(async () => noDiscount);
+    render(<CheckoutPage items={items} subtotal={10} onPlaceOrder={() => {}} allowPromoCode onApplyPromo={onApplyPromo} />);
+    await waitFor(() => expect(onApplyPromo).toHaveBeenCalledTimes(1));
+    expect(onApplyPromo).toHaveBeenCalledWith(undefined, { fulfillment: "ship" });
+  });
+
+  it("stays silent while autoPromoPreview is off, then previews once it turns on", async () => {
+    const onApplyPromo = vi.fn(async () => noDiscount);
+    const props = { items, subtotal: 10, onPlaceOrder: () => {}, allowPromoCode: true, onApplyPromo };
+    const { rerender } = render(<CheckoutPage {...props} autoPromoPreview={false} />);
+    await new Promise((r) => setTimeout(r, 50));
+    expect(onApplyPromo).not.toHaveBeenCalled();
+
+    rerender(<CheckoutPage {...props} autoPromoPreview />);
+    await waitFor(() => expect(onApplyPromo).toHaveBeenCalledTimes(1));
+    expect(onApplyPromo).toHaveBeenCalledWith(undefined, { fulfillment: "ship" });
   });
 });
