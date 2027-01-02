@@ -42,6 +42,9 @@ COPY packages/grove-tokens/package.json packages/grove-tokens/
 # installs its @aws-sdk/client-s3 + sharp deps into the image (GOL-290).
 COPY packages/assets/package.json packages/assets/
 COPY packages/grove-brand/package.json packages/grove-brand/
+# pnpm.patchedDependencies (patches/next.patch — React #418 hydration fix, GOL-4429)
+# is read during install, so the patch must be in the build context first.
+COPY patches/ patches/
 
 RUN pnpm install --frozen-lockfile
 
