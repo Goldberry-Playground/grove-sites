@@ -317,6 +317,22 @@ export function CheckoutPage({
     surface: "checkout",
   });
 
+  // The no-code preview exists to show an automatic volume discount, so it only
+  // runs once the tiers feed says this cart reaches a tier (or there are live
+  // tiers and the tree count is unknown, where only the backend can tell). With
+  // no live tier, too few trees, or a deposit/preorder cart (which earns no
+  // tier, GOL-2088) there is nothing to preview, and checkout makes no promo
+  // call until the shopper applies a code (GOL-4415). A store with no tiers
+  // route keeps the old always-preview behaviour.
+  const earnsNoTier =
+    depositQuote?.depositNow === true || kind === "preorder" || kind === "seed" || kind === "mixed";
+  const autoPromoPreview = !tiersHref
+    ? true
+    : !earnsNoTier &&
+      tiers !== null &&
+      tiers.tiers.length > 0 &&
+      (tiers.qualifyingUnits === null || tierFor(tiers.tiers, tiers.qualifyingUnits) !== null);
+
   async function previewPromo(
     code: string | undefined,
     { fulfillment: mode }: { fulfillment: GroveFulfillment },
@@ -561,6 +577,7 @@ export function CheckoutPage({
         // keep the leaner form until they have a live promotion.
         allowPromoCode={brand === "nursery"}
         onApplyPromo={promoPreviewHref ? previewPromo : undefined}
+        autoPromoPreview={autoPromoPreview}
         tierNudge={nudge?.message ?? null}
         summaryExtra={<ConsultOffer offer={consult} />}
         paymentMethods={STRIPE_PAYMENT_METHOD}
