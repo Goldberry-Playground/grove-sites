@@ -21,6 +21,13 @@ name: synthetic-nursery
 # every-15-minutes canary belongs on the obs droplet (GOL-2325); this is the
 # browser-level layer that one cannot give us.
 #
+# Sales paused (GOL-4398): nursery sales stopped on 2027-01-01 (waitlist only;
+# every product `sale_ok=false` in Odoo, checkout hold on in odoocker). With
+# SALES_PAUSED "1" the canary skips the checkout walks and checks the paused
+# storefront instead: grid and a product page render, offer the waitlist, and
+# sell nothing. Set it back to "0" in the same change that reopens sales
+# (odoocker docs/RUNBOOK-nursery-checkout-hold.md).
+#
 # Alerts: failure posts to Discord ops (webhook from 1Password, same item as
 # prod-deploy-drift.yml) and leaves the run red for GitHub's own email.
 ###############################################################################
@@ -54,6 +61,7 @@ env:
   NODE_VERSION: "22"
   PNPM_VERSION: "9.15.0"
   BASE_URL: https://atthegrovenursery.com
+  SALES_PAUSED: "1"
 
 jobs:
   canary:
@@ -111,6 +119,7 @@ jobs:
           CI: "true"
           E2E_NURSERY_BASE_URL: ${{ env.BASE_URL }}
           SYNTHETIC_CREATE_SESSION: ${{ steps.mode.outputs.full }}
+          SYNTHETIC_SALES_PAUSED: ${{ env.SALES_PAUSED }}
         run: pnpm --filter @grove/nursery exec playwright test --grep @synthetic
 
       - name: Upload Playwright report
@@ -139,7 +148,11 @@ jobs:
           DISCORD_OPS_WEBHOOK_URL: ${{ env.DISCORD_OPS_WEBHOOK_URL }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          msg="🚨 Nursery prod checkout canary FAILED on atthegrovenursery.com. Shoppers may be unable to check out. Report: $RUN_URL"
+          if [ "$SALES_PAUSED" = "1" ]; then
+            msg="🚨 Nursery prod canary FAILED on atthegrovenursery.com while sales are paused. The shop or its waitlist may be down, or something is buyable again. Report: $RUN_URL"
+          else
+            msg="🚨 Nursery prod checkout canary FAILED on atthegrovenursery.com. Shoppers may be unable to check out. Report: $RUN_URL"
+          fi
           if [ -n "${DISCORD_OPS_WEBHOOK_URL:-}" ]; then
             jq -n --arg content "$msg" '{content: $content}' |
               curl -fsS -H 'Content-Type: application/json' -d @- "$DISCORD_OPS_WEBHOOK_URL" ||

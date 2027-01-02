@@ -173,3 +173,8 @@ full run (`SYNTHETIC_CREATE_SESSION=1`) creates a Stripe session, which writes a
 draft order to prod Odoo under `synthetic-canary+…@goldberrygrove.farm`.
 
     E2E_NURSERY_BASE_URL=https://atthegrovenursery.com pnpm exec playwright test --grep @synthetic
+
+While nursery sales are paused the workflow sets `SYNTHETIC_SALES_PAUSED=1`
+(its `SALES_PAUSED` env). The two checkout walks skip, and the canary checks
+that the shop grid and a product page render, offer the waitlist, and show no
+buy button. Set `SALES_PAUSED` back to `"0"` when sales reopen.
