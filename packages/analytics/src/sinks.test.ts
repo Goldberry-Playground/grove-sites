@@ -8,8 +8,13 @@ import type { AnalyticsConfig } from "./types";
 // when a sink is actually enabled (lazy load — no cost when inert).
 const rumInit = vi.fn();
 const rumAddAction = vi.fn();
+const rumSetGlobalContextProperty = vi.fn();
 vi.mock("@openobserve/browser-rum", () => ({
-  openobserveRum: { init: rumInit, addAction: rumAddAction },
+  openobserveRum: {
+    init: rumInit,
+    addAction: rumAddAction,
+    setGlobalContextProperty: rumSetGlobalContextProperty,
+  },
 }));
 
 const fetchMock = vi.fn<(url: string, init?: RequestInit) => Promise<Response>>(() =>
@@ -58,6 +63,7 @@ async function freshSinks() {
   vi.resetModules();
   rumInit.mockClear();
   rumAddAction.mockClear();
+  rumSetGlobalContextProperty.mockClear();
   fetchMock.mockClear();
   return import("./sinks");
 }
@@ -129,5 +135,97 @@ describe("startAnalytics — active when configured", () => {
     sinks.startAnalytics(ooConfig());
     sinks.startAnalytics(ooConfig());
     await vi.waitFor(() => expect(rumInit).toHaveBeenCalledTimes(1));
+  });
+});
+
+describe("OpenObserve sink — synthetic monitor sessions (GOL-4415)", () => {
+  const w = window as unknown as Record<string, unknown>;
+  const setWebdriver = (value: boolean) =>
+    Object.defineProperty(window.navigator, "webdriver", { value, configurable: true });
+
+  const reset = () => {
+    delete w.__GROVE_SYNTHETIC__;
+    delete w._OO_SYNTHETICS_PUBLIC_ID;
+    delete w._OO_SYNTHETICS_RESULT_ID;
+    setWebdriver(false);
+  };
+  // happy-dom reports itself as automated, so the suites above already ran as
+  // a monitor; start every case here as a shopper.
+  beforeEach(reset);
+  afterEach(reset);
+
+  it("leaves a shopper's session untagged", async () => {
+    const sinks = await freshSinks();
+    sinks.startAnalytics(ooConfig());
+    await vi.waitFor(() => expect(rumInit).toHaveBeenCalledTimes(1));
+    expect(rumSetGlobalContextProperty).not.toHaveBeenCalled();
+    expect(w._OO_SYNTHETICS_PUBLIC_ID).toBeUndefined();
+    expect(w._OO_SYNTHETICS_RESULT_ID).toBeUndefined();
+  });
+
+  it("tags the session before init when the monitor's marker is set", async () => {
+    w.__GROVE_SYNTHETIC__ = true;
+    const sinks = await freshSinks();
+    sinks.startAnalytics(ooConfig());
+    await vi.waitFor(() => expect(rumInit).toHaveBeenCalledTimes(1));
+    expect(rumSetGlobalContextProperty).toHaveBeenCalledWith("synthetic", true);
+    // Before init, so the first view event already carries the tag.
+    expect(rumSetGlobalContextProperty.mock.invocationCallOrder[0]).toBeLessThan(
+      rumInit.mock.invocationCallOrder[0],
+    );
+    // The SDK's own synthetics detection needs both ids to report
+    // session.type = "synthetics".
+    expect(w._OO_SYNTHETICS_PUBLIC_ID).toBe("grove-synthetic");
+    expect(w._OO_SYNTHETICS_RESULT_ID).toBe("grove-synthetic");
+  });
+
+  it("tags any automation-driven browser (navigator.webdriver)", async () => {
+    setWebdriver(true);
+    const sinks = await freshSinks();
+    sinks.startAnalytics(ooConfig());
+    await vi.waitFor(() => expect(rumInit).toHaveBeenCalledTimes(1));
+    expect(rumSetGlobalContextProperty).toHaveBeenCalledWith("synthetic", true);
+  });
+
+  it("ignores a marker that is not exactly true", async () => {
+    w.__GROVE_SYNTHETIC__ = "true";
+    const sinks = await freshSinks();
+    sinks.startAnalytics(ooConfig());
+    await vi.waitFor(() => expect(rumInit).toHaveBeenCalledTimes(1));
+    expect(rumSetGlobalContextProperty).not.toHaveBeenCalled();
+  });
+
+  it("keeps ids a real synthetics runner already set", async () => {
+    w.__GROVE_SYNTHETIC__ = true;
+    w._OO_SYNTHETICS_PUBLIC_ID = "runner-test";
+    w._OO_SYNTHETICS_RESULT_ID = "runner-result";
+    const sinks = await freshSinks();
+    sinks.startAnalytics(ooConfig());
+    await vi.waitFor(() => expect(rumInit).toHaveBeenCalledTimes(1));
+    expect(w._OO_SYNTHETICS_PUBLIC_ID).toBe("runner-test");
+    expect(w._OO_SYNTHETICS_RESULT_ID).toBe("runner-result");
+  });
+});
+
+describe("monitors set the marker the sink reads (GOL-4415)", () => {
+  // The Playwright drivers cannot import this package, so they spell the marker
+  // out. If it is renamed here and not there, monitors go back to looking like
+  // shoppers with nothing failing — this pins the three copies together.
+  it.each([
+    "apps/nursery/e2e/watchdog.ts",
+    "scripts/mobile-matrix.mjs",
+  ])("%s injects window.<SYNTHETIC_MARKER> = true", async (file) => {
+    const { readFileSync } = await import("node:fs");
+    const { resolve } = await import("node:path");
+    const { SYNTHETIC_MARKER } = await import("./synthetic");
+    const source = readFileSync(resolve(__dirname, "../../..", file), "utf8");
+    expect(source).toContain(`SYNTHETIC_INIT_SCRIPT = "window.${SYNTHETIC_MARKER} = true;"`);
+  });
+
+  it("the storefront canary injects it into every context", async () => {
+    const { readFileSync } = await import("node:fs");
+    const { resolve } = await import("node:path");
+    const source = readFileSync(resolve(__dirname, "../../../scripts/storefront-canary.mjs"), "utf8");
+    expect(source).toContain("context.addInitScript(SYNTHETIC_INIT_SCRIPT)");
   });
 });

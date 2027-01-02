@@ -23,7 +23,23 @@ export interface ApiCall {
   error: string | null;
 }
 
-export const test = base.extend<{ apiCalls: ApiCall[] }>({
+/**
+ * Marks the browser as a monitor before any page script runs, so the RUM SDK
+ * tags the session synthetic (`session_type = "synthetics"`,
+ * `context_synthetic = true`) and the prod canary stops counting as shoppers
+ * (GOL-4415). Same name as `SYNTHETIC_MARKER` in @grove/analytics; only the
+ * analytics sinks read it, so the page under test behaves the same.
+ */
+export const SYNTHETIC_INIT_SCRIPT = "window.__GROVE_SYNTHETIC__ = true;";
+
+export const test = base.extend<{ apiCalls: ApiCall[]; syntheticMarker: void }>({
+  syntheticMarker: [
+    async ({ context }, use) => {
+      await context.addInitScript(SYNTHETIC_INIT_SCRIPT);
+      await use();
+    },
+    { auto: true },
+  ],
   apiCalls: [
     async ({ page }, use, testInfo) => {
       const calls: ApiCall[] = [];
